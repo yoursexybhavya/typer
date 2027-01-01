@@ -69,25 +69,26 @@ jobs:
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
-      - name: Configure portable x86_64 CPU features
-        if: runner.os != 'macOS'
+      - name: Configure portable CPU features
         shell: bash
         run: |
-          # GitHub Actions runners expose AVX2/FMA/F16C, which GGML_NATIVE=ON
-          # would require at runtime and crash older AVX-only CPUs (#201).
-          {
-            echo "GGML_NATIVE=OFF"
-            echo "GGML_SSE42=ON"
-            echo "GGML_AVX=ON"
-            echo "GGML_AVX2=OFF"
-            echo "GGML_AVX512=OFF"
-            echo "GGML_BMI2=OFF"
-          } >> "$GITHUB_ENV"
-          if [ "${{ runner.os }}" = "Linux" ]; then
+          echo "GGML_NATIVE=OFF" >> "$GITHUB_ENV"
+          if [ "${{ runner.os }}" != "macOS" ]; then
+            # GitHub Actions runners expose AVX2/FMA/F16C, which GGML_NATIVE=ON
+            # would require at runtime and crash older AVX-only CPUs (#201).
             {
-              echo "GGML_FMA=OFF"
-              echo "GGML_F16C=OFF"
+              echo "GGML_SSE42=ON"
+              echo "GGML_AVX=ON"
+              echo "GGML_AVX2=OFF"
+              echo "GGML_AVX512=OFF"
+              echo "GGML_BMI2=OFF"
             } >> "$GITHUB_ENV"
+            if [ "${{ runner.os }}" = "Linux" ]; then
+              {
+                echo "GGML_FMA=OFF"
+                echo "GGML_F16C=OFF"
+              } >> "$GITHUB_ENV"
+            fi
           fi
       - uses: ./.github/actions/setup-desktop-build
       - name: Build UI assets for Tauri embed
@@ -145,23 +146,24 @@ jobs:
       contents: write
     steps:
       - uses: actions/checkout@v7
-      - name: Configure portable x86_64 CPU features
-        if: runner.os != 'macOS'
+      - name: Configure portable CPU features
         shell: bash
         run: |
-          {
-            echo "GGML_NATIVE=OFF"
-            echo "GGML_SSE42=ON"
-            echo "GGML_AVX=ON"
-            echo "GGML_AVX2=OFF"
-            echo "GGML_AVX512=OFF"
-            echo "GGML_BMI2=OFF"
-          } >> "$GITHUB_ENV"
-          if [ "${{ runner.os }}" = "Linux" ]; then
+          echo "GGML_NATIVE=OFF" >> "$GITHUB_ENV"
+          if [ "${{ runner.os }}" != "macOS" ]; then
             {
-              echo "GGML_FMA=OFF"
-              echo "GGML_F16C=OFF"
+              echo "GGML_SSE42=ON"
+              echo "GGML_AVX=ON"
+              echo "GGML_AVX2=OFF"
+              echo "GGML_AVX512=OFF"
+              echo "GGML_BMI2=OFF"
             } >> "$GITHUB_ENV"
+            if [ "${{ runner.os }}" = "Linux" ]; then
+              {
+                echo "GGML_FMA=OFF"
+                echo "GGML_F16C=OFF"
+              } >> "$GITHUB_ENV"
+            fi
           fi
       - uses: ./.github/actions/setup-desktop-build
       - name: Install tauri-cli
