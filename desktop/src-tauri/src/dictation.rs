@@ -323,8 +323,21 @@ impl Session {
             Action::Nothing => {}
             Action::Start { by_hotkey } => self.start(by_hotkey),
             Action::Stop { cancelled } => self.stop(cancelled),
-            Action::Discard => self.go_idle(),
-            Action::CancelTranscription => self.flash(STOPPING, STOPPING_MESSAGE),
+            Action::Discard => {
+                self.go_idle();
+                if self.state().settings().on_demand_memory {
+                    let app = self.app.clone();
+                    let _ = thread::Builder::new()
+                        .name("unload-idle".into())
+                        .spawn(move || app.state::<AppState>().unload_model(&app));
+                }
+            }
+            Action::CancelTranscription => {
+                self.flash(STOPPING, STOPPING_MESSAGE);
+                if self.state().settings().on_demand_memory {
+                    self.state().invalidate_model_load(&self.app);
+                }
+            }
         }
     }
 

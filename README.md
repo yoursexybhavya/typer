@@ -29,7 +29,8 @@ No subscriptions, no cloud uploads, no telemetry, and full offline operation aft
   - **Telegram TinyASR** (`38` ultra-lightweight INT4 multilingual models starting around ~30–40 MB for Lite <=2 GB RAM machines)
 - **13 Offline Text-to-Speech Models** (Built-in OS Voice Engine + **Piper VITS** + **Kokoro 82M ONNX**) with direct in-app downloads, live progress, cancellation, voice switching, speed control, and `.wav` export.
 - **Automatic Hardware Detection & RAM-Tier Filtering:** Detects your chip, RAM, and GPU (`Lite <=2 GB`, `Standard 4–6 GB`, `Heavy 8+ GB`) to highlight recommended models and warn before downloading heavy models that exceed your hardware.
-- **Speech Model Benchmarks & Comparison Graphs:** Multi-series Line Graph trajectory curves, Confidence-Interval Leaderboard, Speed vs. Accuracy Pareto Scatter, and RAM/Footprint breakdown across both Speech-to-Text and Text-to-Speech.
+- **Zero-Idle On-Demand Memory Mode:** When enabled in **Settings → Memory & Performance** (on by default), speech model weights load strictly when you press your hotkey or transcribe audio and immediately unload back to `0 MB` once pasting finishes.
+- **Speech Model Benchmarks & Gesture Charts:** Arena-crafted **Pareto Scatter** (golden-angle phyllotaxis clustering for 38 TinyASR packs, stepped frontier, 28px snap crosshairs & non-clipping quadrant tooltips), **Line Graph** (smooth cubic splines), **Leaderboard** (`95%` variance whiskers), and **RAM & Fit** comparison views with trackpad/wheel zoom, drag pan, and double-click reset (zero `+`/`-` clutter).
 - **Single-Key & Global Hotkeys on Both Mac & Windows**:
   - **macOS:** `Fn`, `Command`, `Right Command`, `Left Command`, `Option`, `Control`, or custom combinations.
   - **Windows:** `Right Ctrl`, `Left Ctrl`, `Right Alt`, `Left Alt`, `Ctrl`, `Ctrl+Shift+Space`, or any custom shortcut via native Win32 hook.

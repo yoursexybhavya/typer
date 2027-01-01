@@ -1,3 +1,4 @@
+pub mod chart;
 pub mod dashboard;
 pub mod dictionary;
 pub mod history;

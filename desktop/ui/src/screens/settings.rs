@@ -190,6 +190,56 @@ fn GeneralTab() -> impl IntoView {
                 </SettingRow>
             </Section>
 
+            <Section
+                title="Memory & Performance"
+                description="Control whether speech model weights stay pinned in RAM or load only during active tasks."
+            >
+                <SettingRow
+                    icon=IconKind::Cpu
+                    label="On-demand memory mode"
+                    description="Only loads your model into RAM when you press the hotkey or transcribe, then frees it immediately when idle."
+                >
+                    <Switch
+                        checked=Signal::derive(move || store.settings.get().is_none_or(|s| s.on_demand_memory))
+                        label="On-demand memory mode"
+                        on_change=Callback::new(move |v| store.save_settings_with(move |s| s.on_demand_memory = v))
+                    />
+                </SettingRow>
+                <SettingRow
+                    icon=IconKind::Zap
+                    label="Loaded model memory"
+                    description="Shows whether a speech model is currently resident in memory."
+                >
+                    <div class="flex items-center gap-2">
+                        {move || {
+                            let eng = store.engine_status.get();
+                            if let Some(loaded) = eng.loaded {
+                                view! {
+                                    <Badge tone=Tone::Warning>{format!("Resident: {loaded}")}</Badge>
+                                    <Button
+                                        size=ButtonSize::Sm
+                                        variant=ButtonVariant::Secondary
+                                        on_click=Callback::new(move |_| {
+                                            spawn_local(async move {
+                                                if api::unload_engine().await.is_ok() {
+                                                    store.refresh_engine();
+                                                }
+                                            });
+                                        })
+                                    >
+                                        "Free RAM"
+                                    </Button>
+                                }.into_any()
+                            } else if let Some(loading) = eng.loading {
+                                view! { <Badge tone=Tone::Brand>{format!("Loading: {loading}")}</Badge> }.into_any()
+                            } else {
+                                view! { <Badge tone=Tone::Success>"0 MB · Idle (Unloaded)"</Badge> }.into_any()
+                            }
+                        }}
+                    </div>
+                </SettingRow>
+            </Section>
+
             <Section title="Transcript cleanup" description="Light, offline tidying after each dictation.">
                 <SettingRow
                     icon=IconKind::Wand

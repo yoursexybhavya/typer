@@ -1,306 +1,385 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Typer — 100% Local Voice Typing &amp; Speech Studio for macOS and Windows</title>
     <meta
       name="description"
-      content="Offline voice dictation and text-to-speech built in Rust. 63 local STT models (NVIDIA Parakeet, OpenAI Whisper, Telegram TinyASR), native Windows & macOS single-key shortcuts, zero cloud uploads."
+      content="Offline voice dictation and text-to-speech built in Rust. 63 local STT models (NVIDIA Parakeet, OpenAI Whisper, Telegram TinyASR), 13 downloadable TTS voices, On-Demand zero-idle memory mode, zero cloud uploads."
     />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      (() => {
+        try {
+          const saved = localStorage.getItem("typer-theme");
+          const sys = window.matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+          document.documentElement.dataset.theme = saved === "light" || saved === "dark" ? saved : sys;
+        } catch {}
+      })();
+    </script>
     <link rel="stylesheet" href="/styles.css" />
   </head>
   <body>
-    <header class="topbar">
-      <div class="wrap topbar-inner">
+    <div class="ambient-field" aria-hidden="true"></div>
+
+    <header class="nav-shell">
+      <div class="nav-island">
         <a href="#top" class="brand">
           <img src="/favicon.svg" alt="Typer logo" class="brand-mark" />
-          <span>Typer</span>
+          <span class="brand-name">Typer</span>
         </a>
-        <nav class="nav" aria-label="Primary navigation">
-          <a href="#download">Download</a>
+
+        <nav class="nav-links" aria-label="Primary navigation">
           <a href="#benchmarks">Benchmarks</a>
-          <a href="#platforms">Mac &amp; Windows</a>
-          <a href="#reliability">Architecture</a>
+          <a href="#memory">Memory</a>
+          <a href="#platforms">Downloads</a>
+          <a href="#reliability">Reliability</a>
           <a href="https://github.com/yoursexybhavya/typer" target="_blank" rel="noopener">GitHub</a>
         </nav>
-        <div class="pill-version" id="version-badge">
-          <span class="dot-live" aria-hidden="true"></span>
-          <span>v2.1.0 · 100% Rust</span>
+
+        <div class="nav-actions">
+          <div class="theme-switch" role="group" aria-label="Color theme">
+            <button type="button" id="theme-dark" class="theme-btn" data-set-theme="dark" aria-pressed="true" title="Dark mode">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+              </svg>
+              <span>Dark</span>
+            </button>
+            <button type="button" id="theme-light" class="theme-btn" data-set-theme="light" aria-pressed="false" title="Light mode">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2v2M12 20v2m-7.07-15.07 1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32 1.41-1.41" />
+              </svg>
+              <span>Light</span>
+            </button>
+          </div>
+          <div class="pill-version" id="version-badge">
+            <span class="dot-live" aria-hidden="true"></span>
+            <span>v2.2.0 · Rust</span>
+          </div>
         </div>
       </div>
     </header>
 
     <main id="top">
-      <section class="hero">
-        <div class="wrap hero-grid">
-          <div>
-            <div class="pill-version">
+      <section class="hero wrap reveal">
+        <div class="hero-grid">
+          <div class="hero-copy">
+            <div class="status-chip">
               <span class="dot-live" aria-hidden="true"></span>
-              <span>macOS Universal · Windows x64 · Linux</span>
+              <span>macOS Universal · Windows x64 · Linux · Zero Cloud</span>
             </div>
-            <h1>Voice typing that stays on your machine.</h1>
+            <h1>Voice typing that leaves zero idle trace.</h1>
             <p class="lead">
               Hold one key on MacBook or Windows, speak naturally, and paste clean punctuated text
-              into any app. Powered end-to-end by Rust, 63 offline speech-to-text models, and 13
-              downloadable text-to-speech voice models.
+              into any app. Built natively in Rust with 63 offline speech-to-text models, 13
+              downloadable text-to-speech voices, and On-Demand Memory mode.
             </p>
             <div class="cta-row" id="download">
               <a
                 id="primary-download"
                 href="https://github.com/yoursexybhavya/typer/releases/latest"
-                class="btn btn-primary"
+                class="btn-island btn-primary"
                 target="_blank"
                 rel="noopener"
               >
-                <span id="primary-label">Download Typer</span>
-                <span id="primary-ext" class="btn-os-badge">.dmg / .exe</span>
+                <span id="primary-label" class="btn-label">Download Typer</span>
+                <span id="primary-ext" class="btn-trailing">.dmg</span>
               </a>
               <a
                 id="mac-download"
                 href="https://github.com/yoursexybhavya/typer/releases/latest"
-                class="btn"
+                class="btn-island btn-secondary"
                 target="_blank"
                 rel="noopener"
               >
                 <span>macOS</span>
-                <span id="mac-meta" class="btn-os-badge">.dmg</span>
+                <span id="mac-meta" class="btn-trailing-muted">.dmg</span>
               </a>
               <a
                 id="win-download"
                 href="https://github.com/yoursexybhavya/typer/releases/latest"
-                class="btn"
+                class="btn-island btn-secondary"
                 target="_blank"
                 rel="noopener"
               >
                 <span>Windows</span>
-                <span id="win-meta" class="btn-os-badge">.exe</span>
+                <span id="win-meta" class="btn-trailing-muted">-setup.exe</span>
               </a>
             </div>
             <p class="release-status" id="release-status">
-              Checking latest release artifacts on GitHub…
+              Checking latest release installers on GitHub…
             </p>
           </div>
 
-          <aside class="spec-card" aria-label="Technical overview">
-            <h2>Desktop Build Specifications</h2>
-            <div class="spec-rows">
-              <div class="spec-row">
-                <span>Runtime Stack</span>
-                <span>Rust · Tauri · Leptos WASM</span>
+          <aside class="bezel" aria-label="Technical overview">
+            <div class="bezel-inner spec-panel">
+              <div class="spec-header">
+                <h2>Machined Desktop Runtime</h2>
+                <span class="mono-tag">On-Demand RAM</span>
               </div>
-              <div class="spec-row">
-                <span>STT Engines (63 models)</span>
-                <span>Parakeet · Whisper · TinyASR</span>
-              </div>
-              <div class="spec-row">
-                <span>Offline TTS (13 models)</span>
-                <span>Piper VITS · Kokoro 82M · OS Voices</span>
-              </div>
-              <div class="spec-row">
-                <span>MacBook Shortcuts</span>
-                <span>Fn · Command · Left / Right</span>
-              </div>
-              <div class="spec-row">
-                <span>Windows Shortcuts</span>
-                <span>Right Ctrl · Right Alt · Ctrl+Shift+Space</span>
-              </div>
-              <div class="spec-row">
-                <span>Network Policy</span>
-                <span>Model downloads only · 0 telemetry</span>
+              <div class="spec-rows">
+                <div class="spec-row">
+                  <span>Stack</span>
+                  <span>Rust · Tauri · Leptos WASM</span>
+                </div>
+                <div class="spec-row">
+                  <span>Speech-to-Text (63)</span>
+                  <span>Parakeet · Whisper · TinyASR</span>
+                </div>
+                <div class="spec-row">
+                  <span>Text-to-Speech (13)</span>
+                  <span>Kokoro 82M · Piper VITS · OS</span>
+                </div>
+                <div class="spec-row">
+                  <span>Idle Memory Policy</span>
+                  <span>0 MB model weights when idle</span>
+                </div>
+                <div class="spec-row">
+                  <span>MacBook Single Keys</span>
+                  <span>Fn · Command · Left / Right</span>
+                </div>
+                <div class="spec-row">
+                  <span>Windows Hooks</span>
+                  <span>Right Ctrl · Right Alt · Custom</span>
+                </div>
               </div>
             </div>
           </aside>
         </div>
       </section>
 
-      <section class="section" id="benchmarks">
-        <div class="wrap">
-          <div class="section-head">
-            <div>
-              <h2>Speech Model Benchmarks</h2>
-              <p>
-                Speed, accuracy, and RAM-tier fit across every downloadable Speech-to-Text and
-                Text-to-Speech model inside Typer.
-              </p>
-            </div>
-            <div class="controls">
-              <div class="seg" role="group" aria-label="Modality">
-                <button type="button" data-modality="stt" aria-pressed="true">Speech-to-Text</button>
-                <button type="button" data-modality="tts" aria-pressed="false">Text-to-Speech</button>
+      <section class="section wrap reveal" id="benchmarks">
+        <div class="bezel">
+          <div class="bezel-inner bench-card">
+            <div class="bench-head">
+              <div>
+                <p class="micro-kicker">INTERACTIVE BENCHMARK ENGINE · PINCH OR SCROLL TO ZOOM</p>
+                <h2>Speech Model Benchmarks</h2>
+                <p class="bench-sub">
+                  Pareto scaling, trajectory curves, confidence-interval rankings, and hardware RAM fit
+                  across every downloadable local Speech-to-Text and Text-to-Speech model.
+                </p>
               </div>
-              <div class="seg" role="group" aria-label="View mode">
-                <button type="button" data-view="line" aria-pressed="true">Line Chart</button>
-                <button type="button" data-view="scatter" aria-pressed="false">Scatter</button>
-                <button type="button" data-view="ram" aria-pressed="false">RAM Tiers</button>
+              <div class="bench-controls">
+                <div class="seg" role="tablist" aria-label="Modality">
+                  <button type="button" data-modality="stt" aria-pressed="true">Speech-to-Text · 63</button>
+                  <button type="button" data-modality="tts" aria-pressed="false">Text-to-Speech · 13</button>
+                </div>
+                <div class="seg" role="tablist" aria-label="Chart view">
+                  <button type="button" data-view="pareto" aria-pressed="true">Pareto Scatter</button>
+                  <button type="button" data-view="line" aria-pressed="false">Line Chart</button>
+                  <button type="button" data-view="leaderboard" aria-pressed="false">Leaderboard</button>
+                  <button type="button" data-view="ram" aria-pressed="false">RAM Tiers</button>
+                </div>
               </div>
             </div>
-          </div>
 
-          <div class="arena-panel">
-            <div class="legend" id="arena-legend"></div>
-            <div class="chart-wrap" id="arena-stage"></div>
+            <div class="callouts-grid" id="bench-callouts"></div>
+
+            <div class="plot-chrome">
+              <div class="legend" id="bench-legend"></div>
+              <div class="plot-meta-right">
+                <button type="button" id="bench-group-toggle" class="chip-btn">Group: All Models</button>
+                <span id="bench-zoom-readout" class="zoom-readout">1.0× view</span>
+              </div>
+            </div>
+
+            <div class="plot-stage" id="bench-stage"></div>
+
+            <div class="plot-footer">
+              <span id="bench-footnote">
+                Optimal corner in top-right. TinyASR regional clusters separate cleanly as you zoom in.
+              </span>
+              <span class="mono-tag">Pinch / scroll to zoom · Drag to pan · Double-click reset</span>
+            </div>
           </div>
         </div>
       </section>
 
-      <section class="section" id="platforms">
-        <div class="wrap">
-          <div class="section-head">
-            <div>
-              <h2>Built for MacBook and Windows</h2>
+      <section class="section wrap reveal" id="memory">
+        <div class="bento-grid">
+          <article class="bezel bento-wide">
+            <div class="bezel-inner bento-card">
+              <p class="micro-kicker">ON-DEMAND MEMORY ENGINE</p>
+              <h3>Zero RAM tax when you aren’t speaking.</h3>
               <p>
-                Native binaries compiled per platform with hardware acceleration and OS-specific
-                shortcut hooks.
+                Speech models usually pin 600 MB–1.6 GB in RAM even while sitting idle in your menu bar.
+                Enable <strong>On-demand memory mode</strong> in Typer Settings (on by default) and model
+                weights load strictly when you press your hotkey or transcribe—then unload back to 0 MB the
+                instant pasting completes.
+              </p>
+              <div class="memory-meters">
+                <div class="meter-row">
+                  <span>Always-Pinned Background Engine</span>
+                  <div class="meter-track"><div class="meter-fill meter-heavy" style="width:78%"></div></div>
+                  <span class="mono-val">~785 MB</span>
+                </div>
+                <div class="meter-row">
+                  <span>Typer On-Demand Idle State</span>
+                  <div class="meter-track"><div class="meter-fill meter-clean" style="width:10%"></div></div>
+                  <span class="mono-val">0 MB model RAM</span>
+                </div>
+              </div>
+            </div>
+          </article>
+
+          <article class="bezel">
+            <div class="bezel-inner bento-card">
+              <p class="micro-kicker">HARDWARE FIT GUARD</p>
+              <h3>Smart RAM &amp; GPU Matching</h3>
+              <p>
+                Automatically inspects your chip, unified memory, and GPU to classify models into
+                <strong>Lite (&le;2 GB)</strong>, <strong>Standard (4–6 GB)</strong>, and
+                <strong>Heavy (8+ GB)</strong>—marking oversized weights before you download them.
               </p>
             </div>
-          </div>
+          </article>
+        </div>
+      </section>
 
-          <div class="cards-3">
-            <article class="card">
+      <section class="section wrap reveal" id="platforms">
+        <div class="section-head">
+          <div>
+            <p class="micro-kicker">CROSS-PLATFORM RELEASES</p>
+            <h2>Built natively for MacBook, Windows &amp; Linux.</h2>
+          </div>
+        </div>
+
+        <div class="cards-3">
+          <article class="bezel">
+            <div class="bezel-inner platform-card">
               <span class="card-meta">macOS 13+ · Universal Apple Silicon + Intel</span>
               <h3>MacBook Edition</h3>
               <p>
-                Uses CoreML &amp; Metal acceleration for Whisper plus ONNX Neural Engine paths for
-                NVIDIA Parakeet and Telegram TinyASR.
+                CoreML &amp; Metal acceleration for Whisper plus ONNX Neural Engine paths for NVIDIA
+                Parakeet and Telegram TinyASR, paired with a single clean <code>Typer.app</code> bundle.
               </p>
-              <ol>
-                <li>Download and open the <span class="kbd">.dmg</span> installer and drag Typer to Applications.</li>
-                <li>Allow Microphone and Accessibility so <span class="kbd">Fn</span> or <span class="kbd">⌘</span> works globally.</li>
-              </ol>
               <a
                 id="card-mac-link"
                 href="https://github.com/yoursexybhavya/typer/releases/latest"
-                class="btn"
+                class="btn-island btn-secondary"
                 target="_blank"
                 rel="noopener"
               >
-                Download macOS (.dmg)
+                <span>Download macOS</span>
+                <span class="btn-trailing-muted">.dmg</span>
               </a>
-            </article>
+            </div>
+          </article>
 
-            <article class="card">
-              <span class="card-meta">Windows 10 &amp; 11 · x86_64 AVX-safe</span>
+          <article class="bezel">
+            <div class="bezel-inner platform-card">
+              <span class="card-meta">Windows 10 &amp; 11 · x64 Portable AVX</span>
               <h3>Windows Edition</h3>
               <p>
-                Includes a native Win32 keyboard hook for single-key shortcuts alongside portable
-                x86_64 AVX builds and silent SAPI5 TTS.
+                Native Win32 low-level keyboard hooks for single-key shortcuts alongside portable
+                x86_64 builds, Kokoro/Piper ONNX packs, and silent SAPI5 voice output.
               </p>
-              <ol>
-                <li>Run <span class="kbd">Typer-setup.exe</span> (or <span class="kbd">.msi</span>).</li>
-                <li>If SmartScreen warns about an unsigned binary, choose <strong>More info</strong> then <strong>Run anyway</strong>.</li>
-              </ol>
               <a
                 id="card-win-link"
                 href="https://github.com/yoursexybhavya/typer/releases/latest"
-                class="btn"
+                class="btn-island btn-secondary"
                 target="_blank"
                 rel="noopener"
               >
-                Download Windows (.exe)
+                <span>Download Windows</span>
+                <span class="btn-trailing-muted">-setup.exe</span>
               </a>
-            </article>
+            </div>
+          </article>
 
-            <article class="card">
+          <article class="bezel">
+            <div class="bezel-inner platform-card">
               <span class="card-meta">Ubuntu · Fedora · AppImage</span>
               <h3>Linux Edition</h3>
               <p>
-                Wayland &amp; X11 paste fallback via <span class="kbd">wtype</span> /
-                <span class="kbd">ydotool</span>, global shortcuts, and <span class="kbd">espeak-ng</span> speech export.
+                Wayland &amp; X11 paste fallback via <code>wtype</code> / <code>ydotool</code>,
+                global shortcuts, and local <code>espeak-ng</code> + Piper/Kokoro speech packs.
               </p>
-              <ol>
-                <li>Install the <span class="kbd">.deb</span> or <span class="kbd">.rpm</span> package, or run <span class="kbd">.AppImage</span>.</li>
-                <li>Pick a Parakeet, Whisper, or TinyASR model inside Speech Models.</li>
-              </ol>
               <a
                 id="card-linux-link"
                 href="https://github.com/yoursexybhavya/typer/releases/latest"
-                class="btn"
+                class="btn-island btn-secondary"
                 target="_blank"
                 rel="noopener"
               >
-                View Linux Builds
+                <span>Download Linux</span>
+                <span class="btn-trailing-muted">.AppImage</span>
               </a>
-            </article>
-          </div>
+            </div>
+          </article>
         </div>
       </section>
 
-      <section class="section" id="reliability">
-        <div class="wrap">
-          <div class="section-head">
-            <div>
-              <h2>Solved Upstream Issues Included</h2>
-              <p>
-                Every stability fix prepared across core engine loading, audio recovery, onboarding,
-                and CPU portability ships inside Typer.
-              </p>
-            </div>
+      <section class="section wrap reveal" id="reliability">
+        <div class="section-head">
+          <div>
+            <p class="micro-kicker">HARDENED ARCHITECTURE</p>
+            <h2>Every upstream reliability fix ships built in.</h2>
           </div>
+        </div>
 
-          <div class="fixes-grid">
-            <article class="fix-item">
+        <div class="fixes-grid">
+          <article class="bezel">
+            <div class="bezel-inner fix-item">
               <span class="fix-tag">Issue #158</span>
               <h4>120s Bounded Model Loading</h4>
-              <p>
-                Standalone loader with generation tokens and condition-variable waiter sharing prevents
-                hung engine loads from freezing dictation.
-              </p>
-            </article>
-            <article class="fix-item">
+              <p>Standalone loader with generation tokens prevents wedged initializers from locking dictation.</p>
+            </div>
+          </article>
+          <article class="bezel">
+            <div class="bezel-inner fix-item">
               <span class="fix-tag">Issue #157</span>
-              <h4>Microphone Disconnect Recovery</h4>
-              <p>
-                Detects stalled audio callbacks and Bluetooth / USB device swaps in 1.5s and seamlessly
-                appends resampled 16 kHz audio segments.
-              </p>
-            </article>
-            <article class="fix-item">
+              <h4>Mic Disconnect Recovery</h4>
+              <p>Detects Bluetooth/USB swaps in 1.5s and appends cleanly resampled 16 kHz audio segments.</p>
+            </div>
+          </article>
+          <article class="bezel">
+            <div class="bezel-inner fix-item">
               <span class="fix-tag">Issue #211</span>
               <h4>Dynamic macOS Dock Policy</h4>
-              <p>
-                Hides the Dock icon cleanly when the window closes if the menu bar icon is visible,
-                and restores activation policy on reopen.
-              </p>
-            </article>
-            <article class="fix-item">
+              <p>Hides Dock icon cleanly when window closes and tray is visible; restores activation on reopen.</p>
+            </div>
+          </article>
+          <article class="bezel">
+            <div class="bezel-inner fix-item">
               <span class="fix-tag">Issue #216</span>
-              <h4>Onboarding Model Selector</h4>
-              <p>
-                Pick any Parakeet, Whisper, or TinyASR model directly in onboarding with live byte
-                progress and cancellation.
-              </p>
-            </article>
-            <article class="fix-item">
+              <h4>Onboarding Catalog Picker</h4>
+              <p>Pick any Parakeet, Whisper, or TinyASR pack right in onboarding with live progress &amp; cancel.</p>
+            </div>
+          </article>
+          <article class="bezel">
+            <div class="bezel-inner fix-item">
               <span class="fix-tag">Issue #192</span>
-              <h4>Local Model Import</h4>
-              <p>
-                Validate and import offline Whisper GGML binaries or Parakeet folders without hitting
-                Hugging Face at first launch.
-              </p>
-            </article>
-            <article class="fix-item">
+              <h4>Offline Model Import</h4>
+              <p>Validate and import local GGML binaries or Parakeet folders without internet access.</p>
+            </div>
+          </article>
+          <article class="bezel">
+            <div class="bezel-inner fix-item">
               <span class="fix-tag">Issue #201</span>
-              <h4>Portable x86_64 Windows/Linux Builds</h4>
-              <p>
-                Disables host-only AVX2 / AVX-512 flags in release binaries so older Windows and
-                Linux CPUs never crash on illegal instructions.
-              </p>
-            </article>
-          </div>
+              <h4>Portable x64 AVX Builds</h4>
+              <p>Disables host-only AVX2 / AVX-512 flags on Windows &amp; Linux so older CPUs never crash.</p>
+            </div>
+          </article>
         </div>
       </section>
     </main>
 
     <footer class="wrap footer">
-      <span>Typer · Open source under MIT License · Built in Rust</span>
+      <span>Typer · MIT Open Source · 100% Rust</span>
       <span>
         <a href="https://github.com/yoursexybhavya/typer" target="_blank" rel="noopener">Repository</a>
         &nbsp;·&nbsp;
         <a href="https://github.com/yoursexybhavya/typer/releases" target="_blank" rel="noopener">Releases</a>
-        &nbsp;·&nbsp;
-        <a href="https://github.com/yoursexybhavya/typer/actions" target="_blank" rel="noopener">Build Status</a>
       </span>
     </footer>
 

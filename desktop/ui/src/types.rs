@@ -89,6 +89,10 @@ pub struct DictionaryEntry {
     pub match_whole_word: bool,
 }
 
+fn default_true() -> bool {
+    true
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Settings {
@@ -108,6 +112,8 @@ pub struct Settings {
     pub pill_position: PillPosition,
     pub show_tray_icon: bool,
     pub auto_update: bool,
+    #[serde(default = "default_true")]
+    pub on_demand_memory: bool,
     pub dictionary: Vec<DictionaryEntry>,
     pub has_completed_onboarding: bool,
     pub has_shown_model_prompt: bool,

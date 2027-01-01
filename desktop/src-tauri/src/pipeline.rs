@@ -76,17 +76,22 @@ pub fn run(
         loaded.map_err(Error::ModelLoad)?;
     }
 
-    let raw = {
+    let result = {
         let mut engine = state.engine.lock_unpoisoned();
         if engine.loaded_model() != Some(model.id) {
-            return Err(Error::ModelLoad(
+            Err(Error::ModelLoad(
                 "Model was unloaded before transcription".into(),
-            ));
+            ))
+        } else {
+            engine
+                .transcribe(samples, &settings.language)
+                .map_err(Error::Transcribe)
         }
-        engine
-            .transcribe(samples, &settings.language)
-            .map_err(Error::Transcribe)?
     };
+    if settings.on_demand_memory {
+        state.unload_model(app);
+    }
+    let raw = result?;
 
     let text = text::process(
         &raw,

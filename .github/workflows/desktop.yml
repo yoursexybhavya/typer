@@ -170,17 +170,37 @@ jobs:
         uses: taiki-e/install-action@v2
         with:
           tool: tauri-cli
+      - name: Validate optional Apple signing certificate
+        if: runner.os == 'macOS'
+        shell: bash
+        env:
+          RAW_CERT: ${{ secrets.DEVELOPER_ID_APPLICATION_CERT }}
+          RAW_PASS: ${{ secrets.DEVELOPER_ID_APPLICATION_CERT_PASSWORD }}
+          RAW_ID: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          RAW_APPLE_ID: ${{ secrets.NOTARIZATION_APPLE_ID }}
+          RAW_APPLE_PASS: ${{ secrets.NOTARIZATION_PASSWORD }}
+          RAW_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          if [ -n "$RAW_CERT" ] && echo "$RAW_CERT" | base64 --decode > /tmp/cert.p12 2>/dev/null \
+            && openssl pkcs12 -in /tmp/cert.p12 -nokeys -passin "pass:${RAW_PASS}" >/dev/null 2>&1; then
+            echo "Valid PKCS#12 signing certificate detected."
+            {
+              echo "APPLE_CERTIFICATE=$RAW_CERT"
+              echo "APPLE_CERTIFICATE_PASSWORD=$RAW_PASS"
+              echo "APPLE_SIGNING_IDENTITY=$RAW_ID"
+              echo "APPLE_ID=$RAW_APPLE_ID"
+              echo "APPLE_PASSWORD=$RAW_APPLE_PASS"
+              echo "APPLE_TEAM_ID=$RAW_TEAM_ID"
+            } >> "$GITHUB_ENV"
+          else
+            echo "No valid PKCS#12 certificate configured — building unsigned universal .dmg."
+          fi
+          rm -f /tmp/cert.p12
       - name: Build installers
         uses: tauri-apps/tauri-action@v1
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           RUSTFLAGS: ""
-          APPLE_CERTIFICATE: ${{ secrets.DEVELOPER_ID_APPLICATION_CERT }}
-          APPLE_CERTIFICATE_PASSWORD: ${{ secrets.DEVELOPER_ID_APPLICATION_CERT_PASSWORD }}
-          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
-          APPLE_ID: ${{ secrets.NOTARIZATION_APPLE_ID }}
-          APPLE_PASSWORD: ${{ secrets.NOTARIZATION_PASSWORD }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         with:
           projectPath: desktop
           tauriScript: cargo tauri

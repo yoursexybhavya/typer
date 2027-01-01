@@ -68,6 +68,8 @@ pub struct Settings {
     pub pill_position: PillPosition,
     pub show_tray_icon: bool,
     pub auto_update: bool,
+    /// Only keep speech model weights in RAM while dictating or transcribing.
+    pub on_demand_memory: bool,
     pub dictionary: Vec<DictionaryEntry>,
     pub has_completed_onboarding: bool,
     /// Set once SpeakType 1's data has been brought over, so it only happens once.
@@ -94,6 +96,7 @@ impl Default for Settings {
             pill_position: PillPosition::BottomCenter,
             show_tray_icon: true,
             auto_update: true,
+            on_demand_memory: true,
             dictionary: Vec::new(),
             has_completed_onboarding: false,
             has_imported_v1: false,
@@ -220,6 +223,7 @@ mod tests {
         assert_eq!(settings.pill_position, PillPosition::TopRight);
         assert_eq!(settings.hotkey, crate::platform::DEFAULT_HOTKEY);
         assert!(settings.show_tray_icon);
+        assert!(settings.on_demand_memory);
         let entry = &settings.dictionary[0];
         assert!(entry.is_enabled && entry.match_whole_word);
     }
@@ -242,6 +246,7 @@ mod tests {
             "pillPosition",
             "showTrayIcon",
             "autoUpdate",
+            "onDemandMemory",
             "dictionary",
             "hasCompletedOnboarding",
             "hasShownModelPrompt",

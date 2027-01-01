@@ -339,6 +339,9 @@ pub mod api {
     pub async fn get_engine_status() -> Result<EngineStatus, String> {
         invoke("get_engine_status", &Empty {}).await
     }
+    pub async fn unload_engine() -> Result<(), String> {
+        invoke_unit("unload_engine", &Empty {}).await
+    }
     pub async fn get_device_info() -> Result<DeviceReport, String> {
         invoke("get_device_info", &Empty {}).await
     }

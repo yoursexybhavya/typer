@@ -404,6 +404,17 @@ impl AppState {
         }
     }
 
+    /// Immediately frees any loaded speech model weights from RAM.
+    pub fn unload_model(&self, app: &AppHandle) {
+        self.load_coordinator.cancel_in_flight();
+        let mut engine = self.engine.lock_unpoisoned();
+        if engine.loaded_model().is_some() {
+            engine.unload();
+        }
+        drop(engine);
+        let _ = app.emit("engine-changed", ());
+    }
+
     /// Loads a downloaded model in the background so the first dictation is fast.
     pub fn warm_up(&self, app: &AppHandle, id: &str) {
         let Some(model) = models::find(id) else {
@@ -536,7 +547,9 @@ pub fn run() {
                         *state.hotkey_error.lock_unpoisoned() = Some(e);
                     }
                     state.controller.send(Event::RefreshPill);
-                    state.warm_up(&handle, &settings.selected_model);
+                    if !settings.on_demand_memory {
+                        state.warm_up(&handle, &settings.selected_model);
+                    }
                     state.device();
                 })?;
 
@@ -569,6 +582,7 @@ pub fn run() {
             commands::cancel_tts_download,
             commands::delete_tts_model,
             commands::get_engine_status,
+            commands::unload_engine,
             commands::get_device_info,
             commands::download_model,
             commands::cancel_download,

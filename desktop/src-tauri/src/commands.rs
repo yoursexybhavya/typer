@@ -95,7 +95,11 @@ pub async fn save_settings(
     if hotkey_changed {
         *state.hotkey_error.lock_unpoisoned() = None;
     }
-    if settings.selected_model != previous.selected_model {
+    if settings.on_demand_memory {
+        if !previous.on_demand_memory || settings.selected_model != previous.selected_model {
+            state.unload_model(&app);
+        }
+    } else if previous.on_demand_memory || settings.selected_model != previous.selected_model {
         state.warm_up(&app, &settings.selected_model);
     }
     if settings.show_tray_icon != previous.show_tray_icon {
@@ -140,6 +144,18 @@ pub async fn get_engine_status(state: State<'_, AppState>) -> CommandResult<Engi
         .try_lock_unpoisoned()
         .and_then(|engine| engine.loaded_model().map(str::to_string));
     Ok(EngineStatus { loaded, loading })
+}
+
+#[tauri::command]
+pub async fn unload_engine(app: AppHandle, state: State<'_, AppState>) -> CommandResult<()> {
+    let unload_app = app.clone();
+    tauri::async_runtime::spawn_blocking(move || {
+        unload_app.state::<AppState>().unload_model(&unload_app);
+    })
+    .await
+    .map_err(|e| e.to_string())?;
+    let _ = state;
+    Ok(())
 }
 
 #[derive(Serialize)]
@@ -233,10 +249,10 @@ pub async fn download_model(
     let mut settings = state.settings();
     if settings.selected_model.is_empty() {
         settings.selected_model = id.clone();
-        state.replace_settings(settings)?;
+        state.replace_settings(settings.clone())?;
         let _ = app.emit("settings-changed", ());
     }
-    if state.settings().selected_model == id {
+    if settings.selected_model == id && !settings.on_demand_memory {
         state.warm_up(&app, &id);
     }
     Ok(())
@@ -284,10 +300,10 @@ pub async fn import_model(
     let mut settings = state.settings();
     if settings.selected_model.is_empty() {
         settings.selected_model = id.clone();
-        state.replace_settings(settings)?;
+        state.replace_settings(settings.clone())?;
         let _ = app.emit("settings-changed", ());
     }
-    if state.settings().selected_model == id {
+    if settings.selected_model == id && !settings.on_demand_memory {
         state.warm_up(&app, &id);
     }
     Ok(())
