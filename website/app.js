@@ -1,9 +1,9 @@
 const REPO = "yoursexybhavya/typer";
-const DEFAULT_TAG = "v2.2.0";
+const DEFAULT_TAG = "v2.3.0";
 const RELEASES_API = `https://api.github.com/repos/${REPO}/releases?per_page=5`;
-const DIRECT_MAC_DMG = `https://github.com/${REPO}/releases/download/${DEFAULT_TAG}/Typer_2.2.0_universal.dmg`;
-const DIRECT_WIN_EXE = `https://github.com/${REPO}/releases/download/${DEFAULT_TAG}/Typer_2.2.0_x64-setup.exe`;
-const DIRECT_LINUX_APPIMAGE = `https://github.com/${REPO}/releases/download/${DEFAULT_TAG}/Typer_2.2.0_amd64.AppImage`;
+const DIRECT_MAC_DMG = `https://github.com/${REPO}/releases/download/${DEFAULT_TAG}/Typer_2.3.0_universal.dmg`;
+const DIRECT_WIN_EXE = `https://github.com/${REPO}/releases/download/${DEFAULT_TAG}/Typer_2.3.0_x64-setup.exe`;
+const DIRECT_LINUX_APPIMAGE = `https://github.com/${REPO}/releases/download/${DEFAULT_TAG}/Typer_2.3.0_amd64.AppImage`;
 
 const LAB_COLORS = {
   NVIDIA: "#76B900",
