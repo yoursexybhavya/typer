@@ -27,9 +27,9 @@ const STT_MODELS = [
 ];
 
 const TTS_MODELS = [
-  { id: "kokoro-82m-onnx", name: "Kokoro 82M ONNX", lab: "Kokoro", speed: 8.8, quality: 9.5, size: "326 MB", ramGb: 6, ramTier: "Standard (4–6 GB)", detail: "Kokoro 82M v1.0 full FP32 weights", pareto: true, dx: -11, dy: -6, anchor: "end" },
-  { id: "kokoro-82m-fp16", name: "Kokoro 82M FP16", lab: "Kokoro", speed: 9.1, quality: 9.4, size: "169 MB", ramGb: 8, ramTier: "Heavy (8+ GB)", detail: "FP16 GPU-accelerated expressive voice", pareto: false, dx: -11, dy: 14, anchor: "end" },
-  { id: "kokoro-82m-q8", name: "Kokoro 82M INT8", lab: "Kokoro", speed: 9.4, quality: 9.1, size: "92 MB", ramGb: 4, ramTier: "Standard (4–6 GB)", detail: "Quantized neural ONNX synthesis", pareto: true, dx: -11, dy: 4, anchor: "end" },
+  { id: "kokoro-82m-onnx", name: "Kokoro 82M ONNX", lab: "Kokoro", speed: 8.8, quality: 9.5, size: "326 MB", ramGb: 6, ramTier: "Standard (4–6 GB)", detail: "Kokoro 82M v1.0 full FP32 weights", pareto: true, dx: -11, dy: -8, anchor: "end" },
+  { id: "kokoro-82m-fp16", name: "Kokoro 82M FP16", lab: "Kokoro", speed: 9.1, quality: 9.4, size: "169 MB", ramGb: 8, ramTier: "Heavy (8+ GB)", detail: "FP16 GPU-accelerated expressive voice", pareto: false, dx: -11, dy: 12, anchor: "end" },
+  { id: "kokoro-82m-q8", name: "Kokoro 82M INT8", lab: "Kokoro", speed: 9.4, quality: 9.1, size: "92 MB", ramGb: 4, ramTier: "Standard (4–6 GB)", detail: "Quantized neural ONNX synthesis", pareto: true, dx: -11, dy: 14, anchor: "end" },
   { id: "piper-en-ryan-high", name: "Piper Ryan High", lab: "Piper", speed: 8.9, quality: 8.5, size: "121 MB", ramGb: 4, ramTier: "Standard (4–6 GB)", detail: "High-fidelity VITS English US voice", pareto: false, dx: -11, dy: 4, anchor: "end" },
   { id: "piper-en-lessac-medium", name: "Piper Lessac", lab: "Piper", speed: 9.5, quality: 8.1, size: "63 MB", ramGb: 2, ramTier: "Lite (<=2 GB)", detail: "Fast local English US VITS ONNX", pareto: true, dx: -11, dy: -10, anchor: "end" },
   { id: "piper-en-gb-alan-medium", name: "Piper Alan UK", lab: "Piper", speed: 9.5, quality: 8.0, size: "63 MB", ramGb: 2, ramTier: "Lite (<=2 GB)", detail: "British English VITS narrator voice", pareto: false, dx: -11, dy: 8, anchor: "end" },
@@ -383,7 +383,7 @@ function renderBenchmarks() {
   stage.innerHTML = `
     <svg class="arena-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Speech model speed vs accuracy chart">
       <rect x="${sweetX.toFixed(1)}" y="${sweetY.toFixed(1)}" width="${sweetW.toFixed(1)}" height="${sweetH.toFixed(1)}" rx="8" fill="rgba(34,197,94,0.08)" stroke="rgba(34,197,94,0.3)" stroke-dasharray="4 4" />
-      <text x="${(sweetX + sweetW - 10).toFixed(1)}" y="${(sweetY + 17).toFixed(1)}" fill="#22c55e" font-size="10.5" font-family="ui-monospace, monospace" text-anchor="end">Optimal Speed + Accuracy Zone</text>
+      <text x="${(sweetX + sweetW).toFixed(1)}" y="${(sweetY - 7).toFixed(1)}" fill="#22c55e" font-size="10.5" font-family="ui-monospace, monospace" text-anchor="end">Optimal Speed + Accuracy Zone</text>
       ${[7, 8, 9, 10]
         .map(
           (y) => `
