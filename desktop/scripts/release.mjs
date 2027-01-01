@@ -16,7 +16,7 @@ The Windows installer isn't code-signed yet: if SmartScreen appears, click More 
 const STABLE_NOTES = `Typer v2.0.0 for macOS, Windows, and Linux.
 
 - 100% Rust Tauri backend + Leptos WASM UI.
-- 63 local Speech-to-Text models (NVIDIA Parakeet, OpenAI Whisper, Telegram TinyASR) + offline Text-to-Speech Studio.
+- 16 local Speech-to-Text models (NVIDIA Parakeet, OpenAI Whisper, Telegram TinyASR) + 9 offline Text-to-Speech voices.
 - Interactive Arena AI-style STT & TTS comparison graph.
 - Native single-modifier hotkeys on both macOS and Windows.
 

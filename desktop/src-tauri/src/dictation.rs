@@ -390,15 +390,20 @@ impl Session {
     }
 
     fn stop(&mut self, cancelled: bool) {
-        if cancelled && self.state().settings().on_demand_memory {
-            // Escape during recording kills the pre-warm immediately. The
-            // existing cancelled-transcription history behavior is preserved;
-            // pipeline::run will use a fresh short-lived worker if needed.
-            self.state().workers.cancel_prewarm();
-        }
         let Phase::Recording { recording, .. } = mem::replace(&mut self.phase, Phase::Idle) else {
             return;
         };
+        if cancelled && self.state().settings().on_demand_memory {
+            // Escape is a real cancellation in zero-idle mode: stop the
+            // microphone, kill the pre-warm/active worker, and discard the
+            // captured audio instead of spawning a second transcription.
+            self.state().workers.cancel_active();
+            if let Err(e) = recording.finish() {
+                eprintln!("[dictation] {e}");
+            }
+            self.go_idle();
+            return;
+        }
         let captured = match recording.finish() {
             Ok(captured) => captured,
             Err(e) => {

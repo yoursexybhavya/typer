@@ -108,6 +108,10 @@ pub async fn save_settings(
         // Only hidden windows are blanked; the settings window stays usable.
         webview::reclaim_idle(&app);
     } else {
+        if previous.on_demand_memory {
+            state.workers.cancel_active();
+            webview::restore_all(&app);
+        }
         state.workers.cancel_prewarm();
         if previous.on_demand_memory || settings.selected_model != previous.selected_model {
             state.warm_up(&app, &settings.selected_model);

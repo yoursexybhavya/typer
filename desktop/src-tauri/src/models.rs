@@ -1191,22 +1191,25 @@ mod tests {
                 .iter()
                 .filter(|m| m.engine == EngineKind::TinyAsr)
                 .count(),
-            38
+            5
         );
     }
 
     #[test]
     fn language_support() {
-        let v3 = find("parakeet-tdt-v3").unwrap();
-        assert!(v3.supports_language("auto"));
-        assert!(v3.supports_language("de"));
-        assert!(!v3.supports_language("hi"));
+        if PARAKEET {
+            let v3 = find("parakeet-tdt-v3").unwrap();
+            assert!(v3.supports_language("auto"));
+            assert!(v3.supports_language("de"));
+            assert!(!v3.supports_language("hi"));
+        }
         assert!(find("large-v3-turbo").unwrap().supports_language("hi"));
-        assert!(!find("small-en").unwrap().supports_language("fr"));
+        assert!(!find("tinyasr-en-es-it-pt").unwrap().supports_language("fr"));
         assert!(find("tinyasr-hi-mr-ur").unwrap().supports_language("hi"));
         assert!(!find("tinyasr-hi-mr-ur").unwrap().supports_language("fr"));
     }
 
+    #[cfg(parakeet)]
     #[test]
     fn parakeet_assets_live_in_one_folder() {
         let store = ModelStore::new(PathBuf::from("/models"));
@@ -1333,6 +1336,7 @@ mod tests {
         assert!(statuses.iter().all(|s| !s.downloaded && !s.downloading));
     }
 
+    #[cfg(parakeet)]
     #[test]
     fn parakeet_is_ready_only_with_every_file() {
         let temp = TempStore::new();
@@ -1452,24 +1456,26 @@ mod tests {
             .import_local("base", &temp.store.path(find("base").unwrap()))
             .unwrap();
 
-        let incomplete_dir = src_dir.join("parakeet-incomplete");
-        std::fs::create_dir_all(&incomplete_dir).unwrap();
-        std::fs::write(incomplete_dir.join(PARAKEET_FILES[0]), b"x").unwrap();
-        assert!(
-            temp.store
-                .import_local("parakeet-tdt-v3", &incomplete_dir)
-                .is_err()
-        );
+        if PARAKEET {
+            let incomplete_dir = src_dir.join("parakeet-incomplete");
+            std::fs::create_dir_all(&incomplete_dir).unwrap();
+            std::fs::write(incomplete_dir.join(PARAKEET_FILES[0]), b"x").unwrap();
+            assert!(
+                temp.store
+                    .import_local("parakeet-tdt-v3", &incomplete_dir)
+                    .is_err()
+            );
 
-        let complete_dir = src_dir.join("parakeet-complete");
-        std::fs::create_dir_all(&complete_dir).unwrap();
-        for file in PARAKEET_FILES {
-            std::fs::write(complete_dir.join(file), b"onnx-weights").unwrap();
+            let complete_dir = src_dir.join("parakeet-complete");
+            std::fs::create_dir_all(&complete_dir).unwrap();
+            for file in PARAKEET_FILES {
+                std::fs::write(complete_dir.join(file), b"onnx-weights").unwrap();
+            }
+            temp.store
+                .import_local("parakeet-tdt-v3", &complete_dir)
+                .unwrap();
+            assert!(temp.store.is_downloaded("parakeet-tdt-v3"));
         }
-        temp.store
-            .import_local("parakeet-tdt-v3", &complete_dir)
-            .unwrap();
-        assert!(temp.store.is_downloaded("parakeet-tdt-v3"));
     }
 
     #[test]

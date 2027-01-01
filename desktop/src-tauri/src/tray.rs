@@ -101,7 +101,12 @@ pub fn open_main_window(app: &AppHandle, route: Option<&str>) {
     let tray_visible = app.state::<AppState>().settings().show_tray_icon;
     platform::sync_dock_icon_for_app(app, true, tray_visible);
     if let Some(window) = app.get_webview_window("main") {
-        webview::ensure(app, "main");
+        let restoring = webview::ensure(app, "main");
+        if let Some(route) = route {
+            if !restoring || !webview::queue_event("main", "navigate", &route) {
+                let _ = app.emit_to("main", "navigate", route);
+            }
+        }
         let _ = window.show();
         let _ = window.unminimize();
         // Windows ignores focus requests from a background process unless the
@@ -111,9 +116,6 @@ pub fn open_main_window(app: &AppHandle, route: Option<&str>) {
         let _ = window.set_focus();
         #[cfg(windows)]
         let _ = window.set_always_on_top(false);
-        if let Some(route) = route {
-            let _ = app.emit_to("main", "navigate", route);
-        }
     }
 }
 
@@ -147,10 +149,12 @@ fn toggle_panel(app: &AppHandle, icon: Rect) {
     if let Some(position) = panel_position(app, &panel, icon) {
         let _ = panel.set_position(position);
     }
-    webview::ensure(app, PANEL_LABEL);
+    let restoring = webview::ensure(app, PANEL_LABEL);
     let _ = panel.show();
     let _ = panel.set_focus();
-    let _ = app.emit_to(PANEL_LABEL, "panel-shown", ());
+    if !restoring || !webview::queue_event(PANEL_LABEL, "panel-shown", &()) {
+        let _ = app.emit_to(PANEL_LABEL, "panel-shown", ());
+    }
 }
 
 /// Where the panel goes for the icon at `icon`, on the monitor that shows it.

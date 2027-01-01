@@ -507,6 +507,15 @@ fn import_speaktype1(
 
 pub fn run() {
     let app = tauri::Builder::default()
+        .on_page_load(|webview, payload| {
+            if matches!(payload.event(), tauri::webview::PageLoadEvent::Finished) {
+                webview::page_loaded(
+                    webview.app_handle(),
+                    webview.label(),
+                    payload.url().as_str(),
+                );
+            }
+        })
         // Launching SpeakType again brings the running app forward instead of
         // starting a second copy with its own tray icon and hotkey.
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {

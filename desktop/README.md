@@ -38,5 +38,5 @@ cargo run --release --example transcribe_wav -- parakeet-tdt-v3 "<models folder>
 ## Layout
 
 - `ui/` — 100% Rust Leptos CSR frontend compiled via `trunk` + standalone `tailwindcss` CLI (`styles/globals.css`).
-- `src-tauri/src/` — Rust app core: audio capture & hot-swap recovery, Whisper/Parakeet/TinyASR engines, offline TTS (`tts.rs`), dictation pipeline, paste, history, models (`63` STT models).
+- `src-tauri/src/` — Rust app core: audio capture & hot-swap recovery, Whisper/Parakeet/TinyASR engines, offline TTS (`tts.rs`), dictation pipeline, paste, history, models (`16` STT models, `9` TTS voices).
 - `src-tauri/src/platform/{macos,windows,linux}/` — OS-specific integrations.

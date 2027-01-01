@@ -30,15 +30,16 @@ pub fn update(app: &AppHandle, state: PillState, position: PillPosition, always_
         return;
     };
     if matches!(state, PillState::Idle) && !always_show {
-        let _ = app.emit_to(LABEL, "pill-state", &state);
         let _ = window.hide();
         // Hiding alone leaves WKWebView/WebContent resident. Blank only this
         // hidden pill; the next active state restores its original document.
         webview::reclaim(app, LABEL);
         return;
     }
-    webview::ensure(app, LABEL);
-    let _ = app.emit_to(LABEL, "pill-state", &state);
+    let restoring = webview::ensure(app, LABEL);
+    if !restoring || !webview::queue_event(LABEL, "pill-state", &state) {
+        let _ = app.emit_to(LABEL, "pill-state", &state);
+    }
     // Only reposition when appearing, so the pill doesn't jump mid-dictation.
     if !window.is_visible().unwrap_or(false) {
         place(app, position);
