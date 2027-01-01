@@ -15,6 +15,8 @@ mod settings;
 mod text;
 mod tray;
 mod tts;
+mod webview;
+mod worker;
 
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, OnceLock, PoisonError, RwLock, TryLockError};
 use std::time::{Duration, Instant};
@@ -350,6 +352,8 @@ pub(crate) struct AppState {
     /// What was brought over from SpeakType 1 at first launch, until the UI has shown it.
     pub legacy_import: Mutex<Option<legacy::ImportSummary>>,
     pub tts: tts::TtsController,
+    /// Short-lived speech workers and their optional recording pre-warm.
+    pub workers: worker::WorkerManager,
 }
 
 impl AppState {
@@ -404,8 +408,10 @@ impl AppState {
         }
     }
 
-    /// Immediately frees any loaded speech model weights from RAM.
-    pub fn unload_model(&self, app: &AppHandle) {
+    /// Frees the in-process engine without touching a short-lived worker.
+    /// On-demand transcription uses this before it starts its worker so a
+    /// previously warm model cannot keep a second arena alive.
+    pub(crate) fn unload_in_process_model(&self, app: &AppHandle) {
         self.load_coordinator.cancel_in_flight();
         let mut engine = self.engine.lock_unpoisoned();
         if engine.loaded_model().is_some() {
@@ -415,12 +421,28 @@ impl AppState {
         let _ = app.emit("engine-changed", ());
     }
 
+    /// Immediately frees any loaded speech model weights from RAM, including a
+    /// worker which is still loading or transcribing.
+    pub fn unload_model(&self, app: &AppHandle) {
+        self.workers.cancel_active();
+        self.unload_in_process_model(app);
+    }
+
     /// Loads a downloaded model in the background so the first dictation is fast.
+    /// On-demand mode pre-warms a separate process instead of loading weights
+    /// into the persistent GUI daemon.
     pub fn warm_up(&self, app: &AppHandle, id: &str) {
+        let settings = self.settings();
         let Some(model) = models::find(id) else {
             return;
         };
         if !self.models.is_downloaded(id) {
+            return;
+        }
+        if settings.on_demand_memory {
+            self.workers
+                .prewarm(model, self.models.dir(), &settings.language);
+            let _ = app.emit("engine-changed", ());
             return;
         }
         let app = app.clone();
@@ -436,6 +458,14 @@ impl AppState {
             eprintln!("[models] couldn't start warm-up: {e}");
         }
     }
+}
+
+/// Internal CLI entry point used by the short-lived transcription worker.
+/// Keeping this in the library lets `main.rs` select worker mode before any
+/// Tauri setup, tray icon, or global shortcut is initialized.
+#[doc(hidden)]
+pub fn transcribe_worker_main(args: &[String]) -> i32 {
+    worker::worker_main(args)
 }
 
 /// Brings over what SpeakType 1 saved on this computer, once.
@@ -523,6 +553,7 @@ pub fn run() {
                 hotkey_error: Mutex::new(None),
                 device: OnceLock::new(),
                 tts: tts::TtsController::default(),
+                workers: worker::WorkerManager::default(),
             });
 
             if let Some(main) = app.get_webview_window("main") {
@@ -547,7 +578,11 @@ pub fn run() {
                         *state.hotkey_error.lock_unpoisoned() = Some(e);
                     }
                     state.controller.send(Event::RefreshPill);
-                    if !settings.on_demand_memory {
+                    if settings.on_demand_memory {
+                        // The pill and tray start hidden; release their WebKit
+                        // processes immediately instead of waiting for a dictation.
+                        webview::reclaim_idle(&handle);
+                    } else {
                         state.warm_up(&handle, &settings.selected_model);
                     }
                     state.device();
@@ -562,6 +597,7 @@ pub fn run() {
                 api.prevent_close();
                 let _ = window.hide();
                 let app = window.app_handle();
+                webview::reclaim(app, "main");
                 let tray_visible = app.state::<AppState>().settings().show_tray_icon;
                 platform::sync_dock_icon_for_app(app, false, tray_visible);
             }

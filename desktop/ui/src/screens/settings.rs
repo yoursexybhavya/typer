@@ -192,12 +192,12 @@ fn GeneralTab() -> impl IntoView {
 
             <Section
                 title="Memory & Performance"
-                description="Control whether speech model weights stay pinned in RAM or load only during active tasks."
+                description="Speech engines run in short-lived workers in on-demand mode; hidden WebKit pages are parked when idle."
             >
                 <SettingRow
                     icon=IconKind::Cpu
                     label="On-demand memory mode"
-                    description="Only loads your model into RAM when you press the hotkey or transcribe, then frees it immediately when idle."
+                    description="On: each transcription uses a temporary process and exits when done, releasing model arenas. Off: keep the selected model warm in this process."
                 >
                     <Switch
                         checked=Signal::derive(move || store.settings.get().is_none_or(|s| s.on_demand_memory))
@@ -207,15 +207,33 @@ fn GeneralTab() -> impl IntoView {
                 </SettingRow>
                 <SettingRow
                     icon=IconKind::Zap
-                    label="Loaded model memory"
-                    description="Shows whether a speech model is currently resident in memory."
+                    label="Model process status"
+                    description="Shows whether weights are resident in the GUI, a worker, or neither."
                 >
                     <div class="flex items-center gap-2">
                         {move || {
                             let eng = store.engine_status.get();
-                            if let Some(loaded) = eng.loaded {
+                            let on_demand = store.settings.get().is_none_or(|s| s.on_demand_memory);
+                            if let Some(worker) = eng.worker {
                                 view! {
-                                    <Badge tone=Tone::Warning>{format!("Resident: {loaded}")}</Badge>
+                                    <Badge tone=Tone::Brand>{format!("Worker: {worker} · exits when done")}</Badge>
+                                    <Button
+                                        size=ButtonSize::Sm
+                                        variant=ButtonVariant::Secondary
+                                        on_click=Callback::new(move |_| {
+                                            spawn_local(async move {
+                                                if api::unload_engine().await.is_ok() {
+                                                    store.refresh_engine();
+                                                }
+                                            });
+                                        })
+                                    >
+                                        "Stop & free"
+                                    </Button>
+                                }.into_any()
+                            } else if let Some(loaded) = eng.loaded {
+                                view! {
+                                    <Badge tone=Tone::Warning>{format!("Resident in GUI: {loaded}")}</Badge>
                                     <Button
                                         size=ButtonSize::Sm
                                         variant=ButtonVariant::Secondary
@@ -232,11 +250,26 @@ fn GeneralTab() -> impl IntoView {
                                 }.into_any()
                             } else if let Some(loading) = eng.loading {
                                 view! { <Badge tone=Tone::Brand>{format!("Loading: {loading}")}</Badge> }.into_any()
+                            } else if on_demand {
+                                view! {
+                                    <Badge tone=Tone::Success>
+                                        {format!("0 MB model RAM · {} hidden views parked", eng.webviews_reclaimed)}
+                                    </Badge>
+                                }.into_any()
                             } else {
-                                view! { <Badge tone=Tone::Success>"0 MB · Idle (Unloaded)"</Badge> }.into_any()
+                                view! { <Badge tone=Tone::Neutral>"Model warm · in-process engine"</Badge> }.into_any()
                             }
                         }}
                     </div>
+                </SettingRow>
+                <SettingRow
+                    icon=IconKind::Monitor
+                    label="Idle WebViews"
+                    description="Hidden main, tray, and recorder pages navigate to about:blank and reload only when needed."
+                >
+                    <Badge tone=Tone::Success>
+                        {move || format!("{} parked", store.engine_status.get().webviews_reclaimed)}
+                    </Badge>
                 </SettingRow>
             </Section>
 

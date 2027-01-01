@@ -19,7 +19,7 @@ use tauri::{
 use crate::{
     AppState, LockExt,
     dictation::{DictationState, Event},
-    platform,
+    platform, webview,
 };
 
 pub const TRAY_ID: &str = "main";
@@ -101,6 +101,7 @@ pub fn open_main_window(app: &AppHandle, route: Option<&str>) {
     let tray_visible = app.state::<AppState>().settings().show_tray_icon;
     platform::sync_dock_icon_for_app(app, true, tray_visible);
     if let Some(window) = app.get_webview_window("main") {
+        webview::ensure(app, "main");
         let _ = window.show();
         let _ = window.unminimize();
         // Windows ignores focus requests from a background process unless the
@@ -119,6 +120,7 @@ pub fn open_main_window(app: &AppHandle, route: Option<&str>) {
 pub fn hide_panel(app: &AppHandle) {
     if let Some(panel) = app.get_webview_window(PANEL_LABEL) {
         let _ = panel.hide();
+        webview::reclaim(app, PANEL_LABEL);
     }
 }
 
@@ -133,7 +135,7 @@ fn toggle_panel(app: &AppHandle, icon: Rect) {
         return;
     };
     if panel.is_visible().unwrap_or(false) {
-        let _ = panel.hide();
+        hide_panel(app);
         return;
     }
     let just_hidden = LAST_BLUR_HIDE
@@ -145,6 +147,7 @@ fn toggle_panel(app: &AppHandle, icon: Rect) {
     if let Some(position) = panel_position(app, &panel, icon) {
         let _ = panel.set_position(position);
     }
+    webview::ensure(app, PANEL_LABEL);
     let _ = panel.show();
     let _ = panel.set_focus();
     let _ = app.emit_to(PANEL_LABEL, "panel-shown", ());

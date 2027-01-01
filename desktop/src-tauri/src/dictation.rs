@@ -324,6 +324,9 @@ impl Session {
             Action::Start { by_hotkey } => self.start(by_hotkey),
             Action::Stop { cancelled } => self.stop(cancelled),
             Action::Discard => {
+                // A discarded recording must not leave a pre-warm process (or
+                // its native model arenas) alive in the background.
+                self.state().workers.cancel_prewarm();
                 self.go_idle();
                 if self.state().settings().on_demand_memory {
                     let app = self.app.clone();
@@ -335,6 +338,7 @@ impl Session {
             Action::CancelTranscription => {
                 self.flash(STOPPING, STOPPING_MESSAGE);
                 if self.state().settings().on_demand_memory {
+                    self.state().workers.cancel_active();
                     self.state().invalidate_model_load(&self.app);
                 }
             }
@@ -386,6 +390,12 @@ impl Session {
     }
 
     fn stop(&mut self, cancelled: bool) {
+        if cancelled && self.state().settings().on_demand_memory {
+            // Escape during recording kills the pre-warm immediately. The
+            // existing cancelled-transcription history behavior is preserved;
+            // pipeline::run will use a fresh short-lived worker if needed.
+            self.state().workers.cancel_prewarm();
+        }
         let Phase::Recording { recording, .. } = mem::replace(&mut self.phase, Phase::Idle) else {
             return;
         };

@@ -27,6 +27,7 @@ use crate::{
     settings::Settings,
     tray,
     tts::{self, TtsStatus, TtsVoice},
+    webview,
 };
 
 type CommandResult<T> = Result<T, String>;
@@ -97,10 +98,20 @@ pub async fn save_settings(
     }
     if settings.on_demand_memory {
         if !previous.on_demand_memory || settings.selected_model != previous.selected_model {
+            // Switching on immediately drops both kinds of resident state:
+            // in-process weights and any pre-warm worker.
             state.unload_model(&app);
+        } else {
+            state.unload_in_process_model(&app);
+            state.workers.cancel_prewarm();
         }
-    } else if previous.on_demand_memory || settings.selected_model != previous.selected_model {
-        state.warm_up(&app, &settings.selected_model);
+        // Only hidden windows are blanked; the settings window stays usable.
+        webview::reclaim_idle(&app);
+    } else {
+        state.workers.cancel_prewarm();
+        if previous.on_demand_memory || settings.selected_model != previous.selected_model {
+            state.warm_up(&app, &settings.selected_model);
+        }
     }
     if settings.show_tray_icon != previous.show_tray_icon {
         if let Some(tray) = app.tray_by_id(tray::TRAY_ID) {
@@ -134,6 +145,10 @@ pub async fn list_models(state: State<'_, AppState>) -> CommandResult<Vec<ModelS
 pub struct EngineStatus {
     loaded: Option<String>,
     loading: Option<String>,
+    /// Model resident in the short-lived worker, if one is active.
+    worker: Option<String>,
+    /// Number of hidden WebViews currently parked at about:blank.
+    webviews_reclaimed: usize,
 }
 
 #[tauri::command]
@@ -143,7 +158,12 @@ pub async fn get_engine_status(state: State<'_, AppState>) -> CommandResult<Engi
         .engine
         .try_lock_unpoisoned()
         .and_then(|engine| engine.loaded_model().map(str::to_string));
-    Ok(EngineStatus { loaded, loading })
+    Ok(EngineStatus {
+        loaded,
+        loading,
+        worker: state.workers.active_model().map(str::to_string),
+        webviews_reclaimed: webview::reclaimed_count(),
+    })
 }
 
 #[tauri::command]
@@ -616,6 +636,7 @@ pub async fn hide_tray_panel(app: AppHandle) -> CommandResult<()> {
 
 #[tauri::command]
 pub async fn quit_app(app: AppHandle) -> CommandResult<()> {
+    app.state::<AppState>().workers.cancel_active();
     app.exit(0);
     Ok(())
 }
