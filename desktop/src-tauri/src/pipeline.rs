@@ -10,7 +10,7 @@ use tauri::{AppHandle, Emitter, Manager};
 use crate::{
     AppState, LockExt,
     history::{self, HistoryItem},
-    media, models, text,
+    media, models, text, worker,
 };
 
 #[derive(Debug)]
@@ -52,11 +52,44 @@ impl fmt::Display for Error {
 
 impl std::error::Error for Error {}
 
+/// A temporary 16 kHz WAV passed to the ephemeral worker. It is removed on every
+/// return path, including cancellation and native engine errors.
+struct WorkerAudio {
+    path: PathBuf,
+}
+
+impl WorkerAudio {
+    fn new(samples: &[f32]) -> Result<Self, Error> {
+        let path =
+            std::env::temp_dir().join(format!("typer-speech-worker-{}.wav", uuid::Uuid::new_v4()));
+        media::write_wav(&path, samples).map_err(|error| {
+            Error::Transcribe(format!("Couldn't prepare worker audio: {error}"))
+        })?;
+        Ok(Self { path })
+    }
+}
+
+impl Drop for WorkerAudio {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_file(&self.path);
+    }
+}
+
+fn worker_error(failure: worker::WorkerFailure) -> Error {
+    match failure.kind {
+        "model_load" => Error::ModelLoad(failure.message),
+        "cancelled" => Error::Transcribe("Transcription cancelled".into()),
+        _ => Error::Transcribe(failure.message),
+    }
+}
+
 /// Transcribes 16 kHz mono audio with the selected model, saves the recording
 /// and the result to history, and returns the history item.
 ///
 /// `on_warming` is called with `true` before the model starts loading and
-/// `false` once it is done, whether or not loading succeeded.
+/// `false` once it is done, whether or not loading succeeded. With on-demand
+/// memory enabled, the model is loaded only by the short-lived worker process;
+/// the persistent GUI process never initializes a speech engine.
 pub fn run(
     app: &AppHandle,
     samples: &[f32],
@@ -69,29 +102,43 @@ pub fn run(
         .filter(|m| state.models.is_downloaded(m.id))
         .ok_or(Error::NoModel)?;
 
-    if state.engine.lock_unpoisoned().loaded_model() != Some(model.id) {
+    let raw = if settings.on_demand_memory {
+        // Clear any old in-process warm model, but do not cancel the pre-warm
+        // worker which is about to receive this recording.
+        state.unload_in_process_model(app);
         on_warming(true);
-        let loaded = state.ensure_model_loaded(app, model);
+        let result = (|| {
+            let audio = WorkerAudio::new(samples)?;
+            state
+                .workers
+                .transcribe(model, state.models.dir(), &audio.path, &settings.language)
+                .map_err(worker_error)
+        })();
         on_warming(false);
-        loaded.map_err(Error::ModelLoad)?;
-    }
-
-    let result = {
-        let mut engine = state.engine.lock_unpoisoned();
-        if engine.loaded_model() != Some(model.id) {
-            Err(Error::ModelLoad(
-                "Model was unloaded before transcription".into(),
-            ))
-        } else {
-            engine
-                .transcribe(samples, &settings.language)
-                .map_err(Error::Transcribe)
+        let _ = app.emit("engine-changed", ());
+        result?
+    } else {
+        if state.engine.lock_unpoisoned().loaded_model() != Some(model.id) {
+            on_warming(true);
+            let loaded = state.ensure_model_loaded(app, model);
+            on_warming(false);
+            loaded.map_err(Error::ModelLoad)?;
         }
+
+        let result = {
+            let mut engine = state.engine.lock_unpoisoned();
+            if engine.loaded_model() != Some(model.id) {
+                Err(Error::ModelLoad(
+                    "Model was unloaded before transcription".into(),
+                ))
+            } else {
+                engine
+                    .transcribe(samples, &settings.language)
+                    .map_err(Error::Transcribe)
+            }
+        };
+        result?
     };
-    if settings.on_demand_memory {
-        state.unload_model(app);
-    }
-    let raw = result?;
 
     let text = text::process(
         &raw,
@@ -151,7 +198,7 @@ fn save_recording(dir: &Path, samples: &[f32]) -> Option<PathBuf> {
 
 #[cfg(test)]
 mod tests {
-    use super::Error;
+    use super::*;
 
     #[test]
     fn errors_show_their_detail_when_they_have_one() {
@@ -173,5 +220,34 @@ mod tests {
         assert_eq!(error.message(), "Transcription failed");
         assert_eq!(error.detail(), Some("out of memory"));
         assert_eq!(Error::NoSpeech.detail(), None);
+    }
+
+    #[test]
+    fn worker_failures_keep_their_error_category() {
+        assert!(matches!(
+            worker_error(worker::WorkerFailure {
+                kind: "model_load",
+                message: "bad weights".into(),
+            }),
+            Error::ModelLoad(_)
+        ));
+        assert!(matches!(
+            worker_error(worker::WorkerFailure {
+                kind: "cancelled",
+                message: "cancelled".into(),
+            }),
+            Error::Transcribe(_)
+        ));
+    }
+
+    #[test]
+    fn worker_audio_is_a_real_temporary_wav() {
+        let audio = WorkerAudio::new(&[0.0; 160]).unwrap();
+        assert!(audio.path.is_file());
+        let (samples, _) = media::decode_file(&audio.path).unwrap();
+        assert_eq!(samples.len(), 160);
+        let path = audio.path.clone();
+        drop(audio);
+        assert!(!path.exists());
     }
 }

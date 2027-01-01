@@ -378,9 +378,7 @@ fn model_id(variant: &str) -> Option<&'static str> {
     } else if v.contains("turbo") {
         "large-v3-turbo"
     } else if v.contains("small.en") {
-        "small-en"
-    } else if v.contains("base.en") {
-        "base-en"
+        "small"
     } else if v.contains("base") {
         "base"
     } else if v.contains("tiny") {
@@ -622,7 +620,7 @@ mod tests {
             model_id("openai_whisper-large-v3-v20240930_turbo"),
             Some("large-v3-turbo")
         );
-        assert_eq!(model_id("openai_whisper-base.en"), Some("base-en"));
+        assert_eq!(model_id("openai_whisper-base.en"), Some("base"));
         assert_eq!(model_id("openai_whisper-medium"), None);
         assert_eq!(hotkey_name("leftOption"), Some("LeftOption"));
         assert_eq!(unix_ms(-1e12), 0);

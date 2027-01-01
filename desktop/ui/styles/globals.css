@@ -387,3 +387,41 @@
   box-shadow: 0 1px 4px rgb(0 0 0 / 0.45);
   cursor: pointer;
 }
+
+/* Editorial activity plot: matte surface, quiet grid, and a floating readout. */
+.activity-card {
+  background: linear-gradient(180deg, var(--surface), var(--surface-sunken));
+}
+
+.activity-chart-instructions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+  color: var(--ink-muted);
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.activity-chart-stage {
+  min-height: 280px;
+  background-image: linear-gradient(var(--chart-grid) 1px, transparent 1px);
+  background-size: 100% 25%;
+}
+
+.activity-tooltip {
+  backdrop-filter: blur(14px);
+}
+
+@media (max-width: 760px) {
+  .stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .activity-chart-instructions {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

@@ -22,7 +22,7 @@ const SAMPLE_PROMPTS: &[(&str, &str)] = &[
     ),
     (
         "Quick Notes",
-        "Action items from today's standup: verify all 63 speech models, review the performance line graph, and test offline WAV export.",
+        "Action items from today's standup: verify all 16 speech models, review the performance line graph, and test offline WAV export.",
     ),
 ];
 

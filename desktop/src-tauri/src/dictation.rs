@@ -324,6 +324,9 @@ impl Session {
             Action::Start { by_hotkey } => self.start(by_hotkey),
             Action::Stop { cancelled } => self.stop(cancelled),
             Action::Discard => {
+                // A discarded recording must not leave a pre-warm process (or
+                // its native model arenas) alive in the background.
+                self.state().workers.cancel_prewarm();
                 self.go_idle();
                 if self.state().settings().on_demand_memory {
                     let app = self.app.clone();
@@ -335,6 +338,7 @@ impl Session {
             Action::CancelTranscription => {
                 self.flash(STOPPING, STOPPING_MESSAGE);
                 if self.state().settings().on_demand_memory {
+                    self.state().workers.cancel_active();
                     self.state().invalidate_model_load(&self.app);
                 }
             }
@@ -389,6 +393,17 @@ impl Session {
         let Phase::Recording { recording, .. } = mem::replace(&mut self.phase, Phase::Idle) else {
             return;
         };
+        if cancelled && self.state().settings().on_demand_memory {
+            // Escape is a real cancellation in zero-idle mode: stop the
+            // microphone, kill the pre-warm/active worker, and discard the
+            // captured audio instead of spawning a second transcription.
+            self.state().workers.cancel_active();
+            if let Err(e) = recording.finish() {
+                eprintln!("[dictation] {e}");
+            }
+            self.go_idle();
+            return;
+        }
         let captured = match recording.finish() {
             Ok(captured) => captured,
             Err(e) => {

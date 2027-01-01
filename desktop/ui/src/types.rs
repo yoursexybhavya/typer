@@ -187,6 +187,10 @@ pub struct DownloadProgress {
 pub struct EngineStatus {
     pub loaded: Option<String>,
     pub loading: Option<String>,
+    #[serde(default)]
+    pub worker: Option<String>,
+    #[serde(default)]
+    pub webviews_reclaimed: usize,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]

@@ -1,5 +1,6 @@
 use leptos::prelude::*;
 
+use super::chart::monotone_cubic_svg_path;
 use crate::format::{format_duration, format_number, start_of_day_ms};
 use crate::icons::IconKind;
 use crate::store::use_store;
@@ -14,7 +15,7 @@ enum Period {
     Year,
 }
 
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 struct Bucket {
     label: String,
     title: String,
@@ -121,12 +122,341 @@ fn nice_ticks(max_val: usize) -> Vec<usize> {
         .collect()
 }
 
+const CHART_W: f64 = 760.0;
+const CHART_H: f64 = 280.0;
+const PAD_L: f64 = 46.0;
+const PAD_R: f64 = 18.0;
+const PAD_T: f64 = 18.0;
+const PAD_B: f64 = 38.0;
+const INNER_W: f64 = CHART_W - PAD_L - PAD_R;
+const INNER_H: f64 = CHART_H - PAD_T - PAD_B;
+
+#[derive(Clone, Copy, PartialEq)]
+struct TimeCamera {
+    k: f64,
+    tx: f64,
+}
+
+impl Default for TimeCamera {
+    fn default() -> Self {
+        Self { k: 1.0, tx: 0.0 }
+    }
+}
+
+#[derive(Clone, Copy)]
+struct DragState {
+    pointer_id: i32,
+    start_x: f64,
+    last_x: f64,
+    moved: bool,
+}
+
+#[derive(Clone)]
+struct ActivityNode {
+    index: usize,
+    sx: f64,
+    sy: f64,
+    value: usize,
+}
+
+fn clamp_camera(cam: TimeCamera) -> TimeCamera {
+    let k = cam.k.clamp(1.0, 8.0);
+    if k <= 1.001 {
+        return TimeCamera::default();
+    }
+    TimeCamera {
+        k,
+        tx: cam.tx.clamp(INNER_W * (1.0 - k), 0.0),
+    }
+}
+
+fn zoom_at(cam: TimeCamera, svg_x: f64, factor: f64) -> TimeCamera {
+    let local_x = (svg_x - PAD_L).clamp(0.0, INNER_W);
+    let world_x = (local_x - cam.tx) / cam.k;
+    let k = (cam.k * factor).clamp(1.0, 8.0);
+    clamp_camera(TimeCamera {
+        k,
+        tx: local_x - world_x * k,
+    })
+}
+
+fn chart_top(buckets: &[Bucket]) -> f64 {
+    let max_value = buckets.iter().map(|bucket| bucket.value).max().unwrap_or(0);
+    (*nice_ticks(max_value).last().unwrap_or(&4)).max(1) as f64
+}
+
+fn activity_nodes(buckets: &[Bucket], cam: TimeCamera, top: f64) -> Vec<ActivityNode> {
+    let len = buckets.len().max(1);
+    buckets
+        .iter()
+        .enumerate()
+        .map(|(index, bucket)| {
+            let world_x = PAD_L + (index as f64 + 0.5) / len as f64 * INNER_W;
+            let sx = PAD_L + (world_x - PAD_L) * cam.k + cam.tx;
+            let ratio = (bucket.value as f64 / top).clamp(0.0, 1.0);
+            let sy = PAD_T + (1.0 - ratio) * INNER_H;
+            ActivityNode {
+                index,
+                sx,
+                sy,
+                value: bucket.value,
+            }
+        })
+        .collect()
+}
+
+fn activity_path(nodes: &[ActivityNode]) -> String {
+    let points: Vec<(f64, f64)> = nodes.iter().map(|node| (node.sx, node.sy)).collect();
+    monotone_cubic_svg_path(&points)
+}
+
+fn activity_coordinates(
+    element: &web_sys::HtmlDivElement,
+    client_x: f64,
+    client_y: f64,
+) -> (f64, f64) {
+    let rect = element.get_bounding_client_rect();
+    (
+        ((client_x - rect.left()) / rect.width().max(1.0)) * CHART_W,
+        ((client_y - rect.top()) / rect.height().max(1.0)) * CHART_H,
+    )
+}
+
+#[component]
+fn ActivityChart(period: Signal<Period>, now: Signal<f64>) -> impl IntoView {
+    let store = use_store();
+    let hovered = RwSignal::new(None::<usize>);
+    let camera = RwSignal::new(TimeCamera::default());
+    let drag = RwSignal::new(None::<DragState>);
+    let chart_ref = NodeRef::<leptos::html::Div>::new();
+    let buckets_memo = Memo::new(move |_| bucketize(&store.stats.get(), period.get(), now.get()));
+
+    Effect::new(move |_| {
+        let _ = period.get();
+        camera.set(TimeCamera::default());
+        hovered.set(None);
+    });
+
+    view! {
+        <div class="activity-chart">
+            <div class="activity-chart-instructions">
+                <span>Words per {if period.get() == Period::Year { "month" } else { "day" }}</span>
+                <span>{"Pinch / scroll to zoom · drag to pan · double-click reset"}</span>
+            </div>
+            {move || {
+                let buckets = buckets_memo.get();
+        let on_wheel = move |event: web_sys::WheelEvent| {
+            event.prevent_default();
+            let Some(element) = chart_ref.get() else {
+                return;
+            };
+            let (x, _) = activity_coordinates(
+                &element,
+                event.client_x() as f64,
+                event.client_y() as f64,
+            );
+            let current = camera.get_untracked();
+            if current.k > 1.01
+                && event.delta_x().abs() > 0.4
+                && event.delta_x().abs() >= event.delta_y().abs() * 0.7
+            {
+                camera.set(clamp_camera(TimeCamera {
+                    k: current.k,
+                    tx: current.tx - event.delta_x(),
+                }));
+            } else {
+                let factor = if event.ctrl_key() {
+                    (-event.delta_y() * 0.018).exp()
+                } else {
+                    (-event.delta_y() * 0.0024).exp()
+                };
+                camera.set(zoom_at(current, x, factor));
+            }
+        };
+
+        let on_pointer_down = move |event: web_sys::PointerEvent| {
+            let Some(element) = chart_ref.get() else {
+                return;
+            };
+            let (x, _) = activity_coordinates(
+                &element,
+                event.client_x() as f64,
+                event.client_y() as f64,
+            );
+            drag.set(Some(DragState {
+                pointer_id: event.pointer_id(),
+                start_x: x,
+                last_x: x,
+                moved: false,
+            }));
+        };
+
+        let on_pointer_move = move |event: web_sys::PointerEvent| {
+            let Some(element) = chart_ref.get() else {
+                return;
+            };
+            let (x, y) = activity_coordinates(
+                &element,
+                event.client_x() as f64,
+                event.client_y() as f64,
+            );
+            if let Some(mut state) = drag.get_untracked()
+                && state.pointer_id == event.pointer_id()
+            {
+                let dx = x - state.last_x;
+                if (x - state.start_x).abs() > 4.0 {
+                    state.moved = true;
+                }
+                state.last_x = x;
+                drag.set(Some(state));
+                let current = camera.get_untracked();
+                if current.k > 1.01 && drag.get_untracked().is_some_and(|d| d.moved) {
+                    camera.set(clamp_camera(TimeCamera {
+                        k: current.k,
+                        tx: current.tx + dx,
+                    }));
+                    hovered.set(None);
+                    return;
+                }
+            }
+
+            let buckets = buckets_memo.get();
+            let nodes = activity_nodes(&buckets, camera.get_untracked(), chart_top(&buckets));
+            let nearest = nodes
+                .iter()
+                .filter(|node| {
+                    node.sx >= PAD_L
+                        && node.sx <= CHART_W - PAD_R
+                        && node.sy >= PAD_T
+                        && node.sy <= CHART_H - PAD_B
+                })
+                .min_by(|a, b| {
+                    let da = (a.sx - x).hypot(a.sy - y);
+                    let db = (b.sx - x).hypot(b.sy - y);
+                    da.total_cmp(&db)
+                })
+                .filter(|node| (node.sx - x).hypot(node.sy - y) <= 26.0);
+            hovered.set(nearest.map(|node| node.index));
+        };
+
+        let on_pointer_up = move |_event: web_sys::PointerEvent| drag.set(None);
+        let on_dblclick = move |_event: web_sys::MouseEvent| camera.set(TimeCamera::default());
+
+
+                if buckets.iter().all(|bucket| bucket.value == 0) {
+                    return view! {
+                        <EmptyState icon=IconKind::Statistics title="No activity yet" class="h-[280px] justify-center py-0">
+                            "Your dictation rhythm will appear here."
+                        </EmptyState>
+                    }.into_any();
+                }
+                let top = chart_top(&buckets);
+                let ticks = nice_ticks(buckets.iter().map(|bucket| bucket.value).max().unwrap_or(0));
+                let nodes = activity_nodes(&buckets, camera.get(), top);
+                let line = activity_path(&nodes);
+                let area = if nodes.len() >= 2 {
+                    let first = &nodes[0];
+                    let last = &nodes[nodes.len() - 1];
+                    format!(
+                        "{line} L {:.1} {:.1} L {:.1} {:.1} Z",
+                        last.sx,
+                        CHART_H - PAD_B,
+                        first.sx,
+                        CHART_H - PAD_B
+                    )
+                } else {
+                    String::new()
+                };
+                let hovered_node = hovered.get().and_then(|index| {
+                    nodes.iter().find(|node| node.index == index).cloned()
+                });
+                let label_every = if period.get() == Period::Month { 7 } else { 1 };
+                let len = buckets.len();
+                view! {
+                    <div
+                        node_ref=chart_ref
+                        on:wheel=on_wheel
+                        on:pointerdown=on_pointer_down
+                        on:pointermove=on_pointer_move
+                        on:pointerup=on_pointer_up
+                        on:pointercancel=move |_| drag.set(None)
+                        on:pointerleave=move |_| {
+                            drag.set(None);
+                            hovered.set(None);
+                        }
+                        on:dblclick=on_dblclick
+                        class="activity-chart-stage relative touch-none select-none overflow-visible rounded-control border border-line bg-surface-sunken"
+                    >
+                        <svg viewBox=format!("0 0 {CHART_W} {CHART_H}") class="pointer-events-none block h-auto w-full" role="img" aria-label="Words dictated over time">
+                            <defs>
+                                <clipPath id="activity-plot-clip">
+                                    <rect x=PAD_L y=PAD_T width=INNER_W height=INNER_H />
+                                </clipPath>
+                                <linearGradient id="activity-area-fill" x1="0" y1="0" x2="0" y2="1">
+                                    <stop offset="0%" stop-color="var(--accent)" stop-opacity="0.24" />
+                                    <stop offset="100%" stop-color="var(--accent)" stop-opacity="0.01" />
+                                </linearGradient>
+                            </defs>
+                            {ticks.iter().copied().map(|tick| {
+                                let y = PAD_T + (1.0 - (tick as f64 / top).min(1.0)) * INNER_H;
+                                view! {
+                                    <g>
+                                        <line x1=PAD_L y1=y x2=CHART_W - PAD_R y2=y stroke="var(--chart-grid)" stroke-width="1" />
+                                        <text x=PAD_L - 9.0 y=y + 3.5 text-anchor="end" font-size="10" fill="var(--ink-muted)">{format_number(tick)}</text>
+                                    </g>
+                                }
+                            }).collect_view()}
+                            <g clip-path="url(#activity-plot-clip)">
+                                <path d=area fill="url(#activity-area-fill)" />
+                                <path d=line fill="none" stroke="var(--accent)" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+                                {nodes.iter().map(|node| {
+                                    let active = hovered_node.as_ref().is_some_and(|hover| hover.index == node.index);
+                                    view! {
+                                        <circle cx=node.sx cy=node.sy r=if active { 5.5 } else { 3.2 } fill="var(--surface)" stroke="var(--accent)" stroke-width="1.8" />
+                                    }
+                                }).collect_view()}
+                                {hovered_node.as_ref().map(|node| view! {
+                                    <g>
+                                        <line x1=node.sx y1=PAD_T x2=node.sx y2=CHART_H - PAD_B stroke="var(--accent)" stroke-width="1" stroke-dasharray="3 4" stroke-opacity="0.65" />
+                                        <line x1=PAD_L y1=node.sy x2=CHART_W - PAD_R y2=node.sy stroke="var(--accent)" stroke-width="1" stroke-dasharray="3 4" stroke-opacity="0.35" />
+                                    </g>
+                                })}
+                            </g>
+                            {nodes.iter().map(|node| {
+                                let show = (len - 1 - node.index).is_multiple_of(label_every);
+                                let visible = node.sx >= PAD_L && node.sx <= CHART_W - PAD_R;
+                                (show && visible).then(|| view! {
+                                    <text x=node.sx y=CHART_H - 12.0 text-anchor="middle" font-size="10" fill="var(--ink-muted)">{buckets[node.index].label.clone()}</text>
+                                })
+                            }).collect_view()}
+                        </svg>
+                        {hovered_node.map(|node| {
+                            let bucket = &buckets[node.index];
+                            let left = (node.sx / CHART_W * 100.0).clamp(8.0, 92.0);
+                            let top = (node.sy / CHART_H * 100.0).clamp(8.0, 92.0);
+                            view! {
+                                <div
+                                    class="activity-tooltip pointer-events-none absolute z-20 w-[210px] rounded-control border border-line bg-surface p-3 shadow-elevated"
+                                    style=format!("left:{left}%;top:{top}%;transform:translate(-50%, calc(-100% - 14px));")
+                                >
+                                    <div class="type-caption text-ink-muted">{bucket.title.clone()}</div>
+                                    <div class="mt-1 type-label text-ink tabular-nums">{format!("{} words", format_number(node.value))}</div>
+                                    <div class="type-caption text-ink-secondary">{format!("{} {}", bucket.count, if bucket.count == 1 { "transcription" } else { "transcriptions" })}</div>
+                                </div>
+                            }
+                        })}
+                    </div>
+                }.into_any()
+            }}
+        </div>
+    }
+}
+
 #[component]
 pub fn StatisticsScreen() -> impl IntoView {
     let store = use_store();
     let period = RwSignal::new(Period::Week);
     let now = RwSignal::new(now_ms());
-    let hovered = RwSignal::new(None::<usize>);
 
     Effect::new(move |_| {
         let handle =
@@ -181,24 +511,17 @@ pub fn StatisticsScreen() -> impl IntoView {
                     <div class="inline-flex w-[240px] rounded-control border border-line bg-surface-sunken p-0.5">
                         {[(Period::Week, "Week"), (Period::Month, "Month"), (Period::Year, "Year")]
                             .into_iter()
-                            .map(|(val, lbl)| {
+                            .map(|(value, label)| {
                                 view! {
                                     <button
                                         type="button"
-                                        on:click=move |_| {
-                                            hovered.set(None);
-                                            period.set(val);
-                                        }
+                                        on:click=move |_| period.set(value)
                                         class=move || format!(
                                             "flex-1 rounded-inner py-1.5 type-small font-medium transition-colors {}",
-                                            if period.get() == val {
-                                                "bg-surface text-ink shadow-card"
-                                            } else {
-                                                "text-ink-muted hover:text-ink"
-                                            }
+                                            if period.get() == value { "bg-surface text-ink shadow-card" } else { "text-ink-muted hover:text-ink" }
                                         )
                                     >
-                                        {lbl}
+                                        {label}
                                     </button>
                                 }
                             })
@@ -208,140 +531,36 @@ pub fn StatisticsScreen() -> impl IntoView {
             />
 
             {move || {
-                let (p, buckets, total_words, count, best, per_bucket, seconds) = summary();
+                let (p, _, total_words, count, best, per_bucket, seconds) = summary();
                 let period_word = if p == Period::Year { "month" } else { "day" };
-                let noun = match p {
-                    Period::Week => "this week",
-                    Period::Month => "in the last 30 days",
-                    Period::Year => "in the last 12 months",
-                };
-                let max_val = buckets.iter().map(|b| b.value).max().unwrap_or(0);
-                let ticks = nice_ticks(max_val);
-                let top = (*ticks.last().unwrap_or(&4)).max(1) as f64;
-                let label_every = if p == Period::Month { 7 } else { 1 };
-                let len = buckets.len();
-
                 view! {
                     <div>
-                        <div class="grid grid-cols-4 gap-4">
+                        <div class="stats-grid grid grid-cols-4 gap-4">
                             <StatCard icon=IconKind::History tone=Tone::Brand label="Total words" value=format_number(total_words) />
                             <StatCard icon=IconKind::CalendarDays tone=Tone::Neutral label=format!("Average per {period_word}") value=format_number(per_bucket) />
                             <StatCard icon=IconKind::TrendingUp tone=Tone::Neutral label=format!("Best {period_word}") value=format_number(best.as_ref().map(|b| b.value).unwrap_or(0)) />
                             <StatCard icon=IconKind::Hash tone=Tone::Neutral label="Transcriptions" value=format_number(count) />
                         </div>
 
-                        <Card padding="lg" class="mt-5">
-                            <div class="mb-6 flex items-start">
+                        <Card padding="lg" class="mt-5 activity-card">
+                            <div class="mb-5 flex items-start">
                                 <div class="flex-1">
+                                    <p class="type-overline text-ink-muted">"ACTIVITY RHYTHM"</p>
                                     <h2 class="type-section">"Words dictated"</h2>
-                                    <p class="mt-0.5 type-small text-ink-secondary">{format!("Per {period_word}, {noun}")}</p>
+                                    <p class="mt-0.5 type-small text-ink-secondary">"A calm, scalable view of your dictation practice."</p>
                                 </div>
                                 <div class="text-right">
-                                    <div class="type-label tabular-nums">
-                                        {format!("{} {}", format_number(count), if count == 1 { "transcription" } else { "transcriptions" })}
-                                    </div>
+                                    <div class="type-label tabular-nums">{format!("{} {}", format_number(count), if count == 1 { "transcription" } else { "transcriptions" })}</div>
                                     <div class="type-caption text-ink-muted tabular-nums">{format!("{} recorded", format_duration(seconds))}</div>
                                 </div>
                             </div>
-
-                            {if total_words == 0 {
-                                view! {
-                                    <EmptyState icon=IconKind::Statistics title="No activity yet" class="h-[288px] justify-center py-0">
-                                        "Your dictation stats will appear here."
-                                    </EmptyState>
-                                }.into_any()
-                            } else {
-                                view! {
-                                    <div class="flex gap-3">
-                                        <div class="relative mt-2 w-10 shrink-0" style="height:260px">
-                                            {ticks.iter().copied().map(|tick| {
-                                                let pct = (tick as f64) / top * 100.0;
-                                                view! {
-                                                    <span class="absolute right-0 -translate-y-1/2 type-caption text-ink-muted tabular-nums" style=format!("bottom:{pct}%")>
-                                                        {format_number(tick)}
-                                                    </span>
-                                                }
-                                            }).collect_view()}
-                                        </div>
-                                        <div class="min-w-0 flex-1">
-                                            <div class="relative mt-2" style="height:260px" on:mouseleave=move |_| hovered.set(None)>
-                                                {ticks.iter().copied().map(|tick| {
-                                                    let pct = (tick as f64) / top * 100.0;
-                                                    let cls = if tick == 0 { "bg-line" } else { "bg-chart-grid" };
-                                                    view! { <div class=format!("absolute inset-x-0 h-px {cls}") style=format!("bottom:{pct}%") /> }
-                                                }).collect_view()}
-
-                                                <div class="absolute inset-0 flex items-end">
-                                                    {buckets.iter().enumerate().map(|(i, b)| {
-                                                        let pct = if b.value > 0 { ((b.value as f64) / top * 100.0).max(1.0) } else { 0.0 };
-                                                        view! {
-                                                            <div
-                                                                on:mouseenter=move |_| hovered.set(Some(i))
-                                                                class="flex h-full flex-1 items-end justify-center px-px"
-                                                            >
-                                                                <div
-                                                                    class=move || format!(
-                                                                        "w-full max-w-6 rounded-t-inner bg-chart transition-[height,opacity] duration-500 ease-out-soft {}",
-                                                                        if hovered.get().is_some_and(|h| h != i) { "opacity-60" } else { "" }
-                                                                    )
-                                                                    style=format!("height:{pct}%")
-                                                                />
-                                                            </div>
-                                                        }
-                                                    }).collect_view()}
-                                                </div>
-
-                                                {
-                                                    let buckets_hover = buckets.clone();
-                                                    move || hovered.get().and_then(|idx| buckets_hover.get(idx).map(|b| (idx, b.clone()))).map(|(idx, b)| {
-                                                    let left_pct = ((idx as f64 + 0.5) / (len.max(1) as f64) * 100.0).clamp(10.0, 90.0);
-                                                    let bot_pct = ((b.value as f64) / top * 100.0).clamp(0.0, 92.0);
-                                                    view! {
-                                                        <div
-                                                            class="pointer-events-none absolute z-10 -translate-x-1/2 rounded-control border border-line bg-surface px-3 py-2 whitespace-nowrap shadow-elevated"
-                                                            style=format!("left:{left_pct}%; bottom:calc({bot_pct}% + 10px)")
-                                                        >
-                                                            <div class="type-caption text-ink-muted">{b.title}</div>
-                                                            <div class="type-label text-ink tabular-nums">{format!("{} words", format_number(b.value))}</div>
-                                                            <div class="type-caption text-ink-secondary">
-                                                                {format!("{} {}", b.count, if b.count == 1 { "transcription" } else { "transcriptions" })}
-                                                            </div>
-                                                        </div>
-                                                    }
-                                                })}
-                                            </div>
-                                            <div class="mt-2 flex">
-                                                {buckets.iter().enumerate().map(|(i, b)| {
-                                                    let show = (len - 1 - i).is_multiple_of(label_every);
-                                                    view! {
-                                                        <span class="flex-1 text-center type-caption whitespace-nowrap text-ink-muted">
-                                                            {if show { b.label.clone() } else { String::new() }}
-                                                        </span>
-                                                    }
-                                                }).collect_view()}
-                                            </div>
-                                        </div>
-                                    </div>
-                                }.into_any()
-                            }}
+                            <ActivityChart period=Signal::derive(move || period.get()) now=Signal::derive(move || now.get()) />
                         </Card>
 
                         <div class="mt-5 grid grid-cols-3 gap-4">
-                            <DetailCard
-                                icon=IconKind::Hash
-                                label="Average words per note"
-                                value=format_number(if count > 0 { ((total_words as f64) / (count as f64)).round() as usize } else { 0 })
-                            />
-                            <DetailCard
-                                icon=IconKind::Star
-                                label=format!("Most active {period_word}")
-                                value=best.filter(|b| b.value > 0).map(|b| b.title).unwrap_or_else(|| "Not yet".into())
-                            />
-                            <DetailCard
-                                icon=IconKind::Clock
-                                label="Time recorded"
-                                value=format_duration(seconds)
-                            />
+                            <DetailCard icon=IconKind::Hash label="Average words per note" value=format_number(if count > 0 { ((total_words as f64) / (count as f64)).round() as usize } else { 0 }) />
+                            <DetailCard icon=IconKind::Star label=format!("Most active {period_word}") value=best.filter(|b| b.value > 0).map(|b| b.title).unwrap_or_else(|| "Not yet".into()) />
+                            <DetailCard icon=IconKind::Clock label="Time recorded" value=format_duration(seconds) />
                         </div>
                     </div>
                 }

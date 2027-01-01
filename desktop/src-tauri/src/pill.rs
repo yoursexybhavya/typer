@@ -3,7 +3,7 @@
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, PhysicalPosition};
 
-use crate::settings::PillPosition;
+use crate::{settings::PillPosition, webview};
 
 pub const LABEL: &str = "pill";
 
@@ -29,10 +29,16 @@ pub fn update(app: &AppHandle, state: PillState, position: PillPosition, always_
     let Some(window) = app.get_webview_window(LABEL) else {
         return;
     };
-    let _ = app.emit_to(LABEL, "pill-state", &state);
     if matches!(state, PillState::Idle) && !always_show {
         let _ = window.hide();
+        // Hiding alone leaves WKWebView/WebContent resident. Blank only this
+        // hidden pill; the next active state restores its original document.
+        webview::reclaim(app, LABEL);
         return;
+    }
+    let restoring = webview::ensure(app, LABEL);
+    if !restoring || !webview::queue_event(LABEL, "pill-state", &state) {
+        let _ = app.emit_to(LABEL, "pill-state", &state);
     }
     // Only reposition when appearing, so the pill doesn't jump mid-dictation.
     if !window.is_visible().unwrap_or(false) {

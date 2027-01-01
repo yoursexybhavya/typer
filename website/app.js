@@ -15,55 +15,34 @@ const LAB_COLORS = {
 };
 
 const STT_RAW = [
-  { id: "parakeet-tdt-v3", name: "Parakeet v3", lab: "NVIDIA", speed: 9.7, quality: 9.2, size: "640 MB", ramGb: 4, ramTier: "Standard (4–6 GB)", detail: "25 languages · Top Sweet Spot" },
-  { id: "parakeet-tdt-v2", name: "Parakeet v2 EN", lab: "NVIDIA", speed: 9.8, quality: 9.1, size: "631 MB", ramGb: 4, ramTier: "Standard (4–6 GB)", detail: "English flagship" },
-  { id: "large-v3-turbo-q5", name: "Whisper Turbo Q5", lab: "OpenAI", speed: 7.5, quality: 9.4, size: "547 MB", ramGb: 4, ramTier: "Standard (4–6 GB)", detail: "99 languages · Balanced Q5" },
-  { id: "large-v3-turbo-q8", name: "Whisper Turbo Q8", lab: "OpenAI", speed: 7.2, quality: 9.5, size: "834 MB", ramGb: 6, ramTier: "Standard (4–6 GB)", detail: "99 languages · High fidelity" },
-  { id: "large-v3-turbo", name: "Whisper Turbo", lab: "OpenAI", speed: 7.0, quality: 9.5, size: "1.6 GB", ramGb: 6, ramTier: "Standard (4–6 GB)", detail: "99 languages · Full FP16" },
-  { id: "large-v3-q5", name: "Whisper Large v3 Q5", lab: "OpenAI", speed: 5.5, quality: 9.6, size: "1.0 GB", ramGb: 8, ramTier: "Heavy (8+ GB)", detail: "99 languages" },
-  { id: "large-v3", name: "Whisper Large v3", lab: "OpenAI", speed: 5.0, quality: 9.7, size: "2.9 GB", ramGb: 8, ramTier: "Heavy (8+ GB)", detail: "Highest Whisper accuracy" },
-  { id: "medium-q5", name: "Whisper Medium Q5", lab: "OpenAI", speed: 6.4, quality: 9.0, size: "515 MB", ramGb: 4, ramTier: "Standard (4–6 GB)", detail: "99 languages" },
-  { id: "small", name: "Whisper Small", lab: "OpenAI", speed: 8.0, quality: 8.5, size: "466 MB", ramGb: 2, ramTier: "Lite (<=2 GB)", detail: "99 languages" },
-  { id: "base", name: "Whisper Base", lab: "OpenAI", speed: 9.0, quality: 7.5, size: "142 MB", ramGb: 1, ramTier: "Lite (<=2 GB)", detail: "99 languages" },
-  { id: "tiny", name: "Whisper Tiny", lab: "OpenAI", speed: 9.6, quality: 6.0, size: "75 MB", ramGb: 1, ramTier: "Lite (<=2 GB)", detail: "Minimal RAM fallback" },
+  { id: "parakeet-tdt-v3", name: "Parakeet v3", lab: "NVIDIA", speed: 9.7, quality: 9.2, size: "640 MB", ramGb: 4, ramTier: "Standard (4–6 GB)", detail: "25 languages · punctuation" },
+  { id: "parakeet-tdt-v2", name: "Parakeet v2 (English)", lab: "NVIDIA", speed: 9.8, quality: 9.1, size: "631 MB", ramGb: 4, ramTier: "Standard (4–6 GB)", detail: "English flagship" },
+  { id: "large-v3-turbo", name: "Whisper Large v3 Turbo", lab: "OpenAI", speed: 7.0, quality: 9.5, size: "1.6 GB", ramGb: 8, ramTier: "Heavy (8+ GB)", detail: "Fast multilingual flagship" },
+  { id: "large-v3-turbo-q5", name: "Whisper Large v3 Turbo (Q5)", lab: "OpenAI", speed: 7.5, quality: 9.4, size: "547 MB", ramGb: 6, ramTier: "Standard (4–6 GB)", detail: "Balanced Turbo quantization" },
+  { id: "large-v3-turbo-q8", name: "Whisper Large v3 Turbo (Q8)", lab: "OpenAI", speed: 7.2, quality: 9.45, size: "834 MB", ramGb: 6, ramTier: "Standard (4–6 GB)", detail: "High-fidelity Turbo" },
+  { id: "large-v3-q5", name: "Whisper Large v3 (Q5)", lab: "OpenAI", speed: 5.5, quality: 9.6, size: "1.0 GB", ramGb: 8, ramTier: "Heavy (8+ GB)", detail: "Maximum multilingual precision" },
+  { id: "large-v3", name: "Whisper Large v3", lab: "OpenAI", speed: 5.0, quality: 9.7, size: "2.9 GB", ramGb: 12, ramTier: "Heavy (12+ GB)", detail: "Full multilingual flagship" },
+  { id: "medium-q5", name: "Whisper Medium (Q5)", lab: "OpenAI", speed: 7.0, quality: 8.8, size: "514 MB", ramGb: 6, ramTier: "Standard (4–6 GB)", detail: "Multilingual everyday balance" },
+  { id: "small", name: "Whisper Small", lab: "OpenAI", speed: 7.9, quality: 8.3, size: "465 MB", ramGb: 4, ramTier: "Standard (4–6 GB)", detail: "Compact multilingual dictation" },
+  { id: "base", name: "Whisper Base", lab: "OpenAI", speed: 9.0, quality: 7.3, size: "142 MB", ramGb: 2, ramTier: "Lite (≤2 GB)", detail: "Quick start in any language" },
+  { id: "tiny", name: "Whisper Tiny", lab: "OpenAI", speed: 9.5, quality: 6.0, size: "75 MB", ramGb: 2, ramTier: "Lite (≤2 GB)", detail: "Minimal RAM fallback" },
+  { id: "tinyasr-en-es-it-pt", name: "TinyASR English / Romance", lab: "Telegram", speed: 9.9, quality: 7.5, size: "35 MB", ramGb: 1, ramTier: "Lite (≤2 GB)", detail: "EN · ES · IT · PT" },
+  { id: "tinyasr-hi-mr-ur", name: "TinyASR Hindi / Marathi / Urdu", lab: "Telegram", speed: 9.9, quality: 7.5, size: "41 MB", ramGb: 1, ramTier: "Lite (≤2 GB)", detail: "Hindi · Marathi · Urdu" },
+  { id: "tinyasr-fr-de", name: "TinyASR French / German", lab: "Telegram", speed: 9.9, quality: 7.5, size: "32 MB", ramGb: 1, ramTier: "Lite (≤2 GB)", detail: "French · German" },
+  { id: "tinyasr-zh", name: "TinyASR Chinese (Mandarin)", lab: "Telegram", speed: 9.9, quality: 7.5, size: "36 MB", ramGb: 1, ramTier: "Lite (≤2 GB)", detail: "Mandarin Chinese" },
+  { id: "tinyasr-ja", name: "TinyASR Japanese", lab: "Telegram", speed: 9.9, quality: 7.5, size: "37 MB", ramGb: 1, ramTier: "Lite (≤2 GB)", detail: "Japanese" },
 ];
-
-const TINY_REGIONS = [
-  ["tinyasr-en-es-it-pt", "TinyASR English / Romance", 9.9, 7.6, "35 MB", "EN · ES · IT · PT"],
-  ["tinyasr-hi-mr-ur", "TinyASR Indic (HI/MR/UR)", 9.9, 7.5, "41 MB", "Hindi · Marathi · Urdu"],
-  ["tinyasr-en-ru-uk", "TinyASR Slavic (EN/RU/UK)", 9.9, 7.5, "33 MB", "Russian · Ukrainian"],
-  ["tinyasr-fr-de", "TinyASR French / German", 9.9, 7.5, "32 MB", "French · German"],
-  ["tinyasr-zh", "TinyASR Mandarin Chinese", 9.9, 7.6, "36 MB", "Mandarin"],
-  ["tinyasr-ja", "TinyASR Japanese", 9.9, 7.5, "37 MB", "Japanese"],
-  ["tinyasr-ko", "TinyASR Korean", 9.9, 7.5, "36 MB", "Korean"],
-  ["tinyasr-ar", "TinyASR Arabic", 9.9, 7.4, "30 MB", "Arabic"],
-  ["tinyasr-bn", "TinyASR Bengali", 9.9, 7.4, "38 MB", "Bengali"],
-  ["tinyasr-ta", "TinyASR Tamil", 9.9, 7.4, "38 MB", "Tamil"],
-  ["tinyasr-tr", "TinyASR Turkish", 9.9, 7.5, "35 MB", "Turkish"],
-  ["tinyasr-vi", "TinyASR Vietnamese", 9.9, 7.5, "36 MB", "Vietnamese"],
-  ["tinyasr-id", "TinyASR Indonesian", 9.9, 7.5, "34 MB", "Indonesian"],
-  ["tinyasr-pl", "TinyASR Polish", 9.9, 7.5, "35 MB", "Polish"],
-  ["tinyasr-nl", "TinyASR Dutch", 9.9, 7.4, "34 MB", "Dutch"],
-  ["tinyasr-sv", "TinyASR Swedish", 9.9, 7.4, "34 MB", "Swedish"],
-];
-for (const [id, name, speed, quality, size, detail] of TINY_REGIONS) {
-  STT_RAW.push({ id, name, lab: "Telegram", speed, quality, size, ramGb: 1, ramTier: "Lite (<=2 GB)", detail: `${detail} · 1 GB RAM` });
-}
 
 const TTS_RAW = [
-  { id: "kokoro-82m-onnx", name: "Kokoro 82M ONNX", lab: "Kokoro", speed: 8.8, quality: 9.5, size: "326 MB", ramGb: 6, ramTier: "Standard (4–6 GB)", detail: "Kokoro 82M v1.0 full FP32" },
-  { id: "kokoro-82m-fp16", name: "Kokoro 82M FP16", lab: "Kokoro", speed: 9.1, quality: 9.4, size: "169 MB", ramGb: 8, ramTier: "Heavy (8+ GB)", detail: "FP16 GPU expressive synthesis" },
-  { id: "kokoro-82m-q8", name: "Kokoro 82M INT8", lab: "Kokoro", speed: 9.4, quality: 9.1, size: "92 MB", ramGb: 4, ramTier: "Standard (4–6 GB)", detail: "Quantized neural ONNX voice" },
-  { id: "piper-en-ryan-high", name: "Piper Ryan High", lab: "Piper", speed: 8.9, quality: 8.5, size: "121 MB", ramGb: 4, ramTier: "Standard (4–6 GB)", detail: "High-fidelity VITS English US" },
-  { id: "piper-en-lessac-medium", name: "Piper Lessac", lab: "Piper", speed: 9.5, quality: 8.1, size: "63 MB", ramGb: 2, ramTier: "Lite (<=2 GB)", detail: "Fast local English US VITS" },
-  { id: "piper-en-amy-medium", name: "Piper Amy", lab: "Piper", speed: 9.5, quality: 8.0, size: "63 MB", ramGb: 2, ramTier: "Lite (<=2 GB)", detail: "Balanced US English voice" },
-  { id: "piper-en-gb-alan-medium", name: "Piper Alan UK", lab: "Piper", speed: 9.5, quality: 8.0, size: "63 MB", ramGb: 2, ramTier: "Lite (<=2 GB)", detail: "British English narrator" },
-  { id: "piper-hi-pratham-medium", name: "Piper Hindi Pratham", lab: "Piper", speed: 9.5, quality: 7.8, size: "63 MB", ramGb: 2, ramTier: "Lite (<=2 GB)", detail: "Offline Hindi male voice" },
-  { id: "piper-hi-priyamvada-medium", name: "Piper Hindi Priyamvada", lab: "Piper", speed: 9.5, quality: 7.9, size: "63 MB", ramGb: 2, ramTier: "Lite (<=2 GB)", detail: "Offline Hindi female voice" },
-  { id: "piper-es-davefx-medium", name: "Piper Spanish DaveFX", lab: "Piper", speed: 9.4, quality: 7.9, size: "63 MB", ramGb: 2, ramTier: "Lite (<=2 GB)", detail: "Offline Spanish voice" },
-  { id: "piper-fr-siwis-medium", name: "Piper French Siwis", lab: "Piper", speed: 9.4, quality: 8.0, size: "63 MB", ramGb: 2, ramTier: "Lite (<=2 GB)", detail: "Offline French voice" },
-  { id: "piper-de-thorsten-high", name: "Piper German Thorsten", lab: "Piper", speed: 9.0, quality: 8.4, size: "114 MB", ramGb: 4, ramTier: "Standard (4–6 GB)", detail: "High-fidelity German voice" },
-  { id: "tts-system-local", name: "System Voice Engine", lab: "System", speed: 9.9, quality: 7.2, size: "Built-in", ramGb: 1, ramTier: "Lite (<=2 GB)", detail: "macOS say · Windows SAPI5 · eSpeak" },
+  { id: "tts-system-local", name: "On-Device System Voices", lab: "System", speed: 9.9, quality: 7.4, size: "Built-in", ramGb: 1, ramTier: "Lite (≤2 GB)", detail: "macOS · Windows SAPI5 · Linux", gpu: false },
+  { id: "kokoro-82m-onnx", name: "Kokoro 82M v1.0 (FP32 ONNX)", lab: "Kokoro", speed: 7.4, quality: 9.3, size: "326 MB", ramGb: 16, ramTier: "Heavy (16+ GB)", detail: "Full precision neural voice", gpu: true },
+  { id: "kokoro-82m-q8", name: "Kokoro 82M v1.0 (INT8 ONNX)", lab: "Kokoro", speed: 9.1, quality: 8.8, size: "88 MB", ramGb: 4, ramTier: "Standard (4–6 GB)", detail: "Quantized neural voice", gpu: false },
+  { id: "kokoro-82m-fp16", name: "Kokoro 82M v1.0 (FP16 ONNX)", lab: "Kokoro", speed: 8.4, quality: 9.1, size: "164 MB", ramGb: 8, ramTier: "Heavy (8+ GB)", detail: "Half precision · GPU ready", gpu: true },
+  { id: "piper-en-lessac-medium", name: "Piper English US — Lessac", lab: "Piper", speed: 9.6, quality: 8.1, size: "63 MB", ramGb: 2, ramTier: "Lite (≤2 GB)", detail: "Neutral American English", gpu: false },
+  { id: "piper-en-ryan-high", name: "Piper English US — Ryan High", lab: "Piper", speed: 8.9, quality: 8.5, size: "121 MB", ramGb: 4, ramTier: "Standard (4–6 GB)", detail: "High-fidelity studio voice", gpu: false },
+  { id: "piper-en-gb-alan-medium", name: "Piper English UK — Alan", lab: "Piper", speed: 9.5, quality: 8.0, size: "63 MB", ramGb: 2, ramTier: "Lite (≤2 GB)", detail: "British narrator", gpu: false },
+  { id: "piper-hi-pratham-medium", name: "Piper Hindi — Pratham", lab: "Piper", speed: 9.5, quality: 7.8, size: "63 MB", ramGb: 2, ramTier: "Lite (≤2 GB)", detail: "Offline Hindi male voice", gpu: false },
+  { id: "piper-hi-priyamvada-medium", name: "Piper Hindi — Priyamvada", lab: "Piper", speed: 9.5, quality: 7.9, size: "63 MB", ramGb: 2, ramTier: "Lite (≤2 GB)", detail: "Offline Hindi female voice", gpu: false },
 ];
 
 const W = 740;
@@ -214,25 +193,53 @@ function resolveLabels(projected, k) {
   return placed;
 }
 
+// Monotone cubic Hermite interpolation. Tangents are limited so a scaling
+// curve never overshoots its measured points or introduces a jagged drop.
 function catmullRom(pts) {
   if (!pts.length) return "";
   if (pts.length === 1) return `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
-  let d = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
-  if (pts.length === 2) {
-    const mx = ((pts[0].x + pts[1].x) * 0.5).toFixed(1);
-    return `${d} C ${mx} ${pts[0].y.toFixed(1)}, ${mx} ${pts[1].y.toFixed(1)}, ${pts[1].x.toFixed(1)} ${pts[1].y.toFixed(1)}`;
+  const n = pts.length;
+  const dx = [];
+  const delta = [];
+  for (let i = 0; i < n - 1; i++) {
+    const h = Math.max(0.0001, pts[i + 1].x - pts[i].x);
+    dx.push(h);
+    delta.push((pts[i + 1].y - pts[i].y) / h);
   }
-  const t = 0.45;
-  for (let i = 0; i < pts.length - 1; i++) {
-    const p0 = pts[Math.max(0, i - 1)];
-    const p1 = pts[i];
-    const p2 = pts[i + 1];
-    const p3 = pts[Math.min(pts.length - 1, i + 2)];
-    const cp1x = p1.x + ((p2.x - p0.x) * t) / 3;
-    const cp1y = p1.y + ((p2.y - p0.y) * t) / 3;
-    const cp2x = p2.x - ((p3.x - p1.x) * t) / 3;
-    const cp2y = p2.y - ((p3.y - p1.y) * t) / 3;
-    d += ` C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}`;
+  const tangent = new Array(n).fill(0);
+  tangent[0] = delta[0];
+  tangent[n - 1] = delta[n - 2];
+  for (let i = 1; i < n - 1; i++) {
+    if (delta[i - 1] * delta[i] <= 0) {
+      tangent[i] = 0;
+    } else {
+      const w1 = 2 * dx[i] + dx[i - 1];
+      const w2 = dx[i] + 2 * dx[i - 1];
+      tangent[i] = (w1 + w2) / (w1 / delta[i - 1] + w2 / delta[i]);
+    }
+  }
+  for (let i = 0; i < n - 1; i++) {
+    if (Math.abs(delta[i]) < 1e-9) {
+      tangent[i] = 0;
+      tangent[i + 1] = 0;
+      continue;
+    }
+    const a = tangent[i] / delta[i];
+    const b = tangent[i + 1] / delta[i];
+    const scale = Math.hypot(a, b);
+    if (scale > 3) {
+      tangent[i] = (3 / scale) * a * delta[i];
+      tangent[i + 1] = (3 / scale) * b * delta[i];
+    }
+  }
+  let d = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+  for (let i = 0; i < n - 1; i++) {
+    const h = dx[i];
+    const c1x = pts[i].x + h / 3;
+    const c1y = pts[i].y + (tangent[i] * h) / 3;
+    const c2x = pts[i + 1].x - h / 3;
+    const c2y = pts[i + 1].y - (tangent[i + 1] * h) / 3;
+    d += ` C ${c1x.toFixed(1)} ${c1y.toFixed(1)}, ${c2x.toFixed(1)} ${c2y.toFixed(1)}, ${pts[i + 1].x.toFixed(1)} ${pts[i + 1].y.toFixed(1)}`;
   }
   return d;
 }
@@ -281,13 +288,42 @@ function renderBenchmarks() {
     .join("");
 
   if (state.view === "leaderboard" || state.view === "ram") {
-    const sorted =
-      state.view === "ram" ? [...entries].sort((a, b) => a.ramGb - b.ramGb || b.score - a.score) : entries;
+    if (state.view === "ram") {
+      const sorted = [...entries].sort((a, b) => a.ramGb - b.ramGb || b.score - a.score);
+      const maxRam = Math.max(16, ...sorted.map((m) => m.ramGb));
+      stage.innerHTML = `<div class="fit-heading"><span>Hardware fit</span><span>RAM requirement · GPU path</span></div><div class="ranking-list fit-list">${sorted
+        .map((m, idx) => {
+          const clr = LAB_COLORS[m.lab] || "#39F27A";
+          const ramPct = Math.max(4, Math.min(100, (m.ramGb / maxRam) * 100));
+          const gpuLabel = m.gpu ? "GPU path" : "CPU friendly";
+          return `
+            <div class="rank-row fit-row">
+              <span class="rank-num">#${idx + 1}</span>
+              <div>
+                <div class="rank-name">${m.name}</div>
+                <div class="rank-sub">${m.lab} · ${m.size} · ${m.detail}</div>
+              </div>
+              <div class="fit-bars">
+                <div class="fit-bar"><span>RAM</span><div class="fit-track"><div class="fit-fill" style="width:${ramPct}%;background:${clr}"></div></div><span>${m.ramGb} GB</span></div>
+                <div class="fit-bar"><span>GPU</span><div class="fit-track gpu-track"><div class="fit-fill ${m.gpu ? "gpu-required" : "gpu-optional"}" style="width:${m.gpu ? 88 : 42}%"></div></div><span>${gpuLabel}</span></div>
+              </div>
+              <span class="rank-score">${m.ramTier}</span>
+            </div>
+          `;
+        })
+        .join("")}</div>`;
+      return;
+    }
+
+    const sorted = entries;
     const maxS = Math.max(...sorted.map((m) => m.score));
     const minS = Math.min(...sorted.map((m) => m.score)) - 60;
+    const span = Math.max(1, maxS - minS);
     stage.innerHTML = `<div class="ranking-list">${sorted
       .map((m, idx) => {
-        const pct = Math.max(12, Math.round(((m.score - minS) / Math.max(1, maxS - minS)) * 100));
+        const pct = Math.max(12, Math.min(100, ((m.score - minS) / span) * 100));
+        const ciPct = Math.max(2, Math.min(18, (m.ci * 2 / span) * 100));
+        const ciLeft = Math.max(0, Math.min(100 - ciPct, pct - ciPct / 2));
         const clr = LAB_COLORS[m.lab] || "#39F27A";
         return `
           <div class="rank-row">
@@ -296,7 +332,7 @@ function renderBenchmarks() {
               <div class="rank-name">${m.name}</div>
               <div class="rank-sub">${m.lab} · ${m.ramTier} · ${m.size} · ${m.detail}</div>
             </div>
-            <div class="rank-bar-track"><div class="rank-bar-fill" style="width:${pct}%;background:${clr}"></div></div>
+            <div class="rank-bar-track rank-ci-track"><div class="rank-bar-fill" style="width:${pct}%;background:${clr}"></div><span class="rank-ci-whisker" style="left:${ciLeft}%;width:${ciPct}%"></span></div>
             <span class="rank-score">${m.score} ± ${m.ci}</span>
           </div>
         `;
@@ -689,8 +725,4 @@ document.addEventListener("DOMContentLoaded", () => {
     renderBenchmarks();
   });
 
-  document.getElementById("bench-zoom-readout").addEventListener("click", () => {
-    state.camera = { k: 1, tx: 0, ty: 0 };
-    renderBenchmarks();
-  });
 });

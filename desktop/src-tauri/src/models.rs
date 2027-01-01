@@ -151,6 +151,19 @@ pub const CATALOG: &[ModelInfo] = &[
     },
     // ---- Whisper (whisper.cpp GGML + CoreML) ----
     ModelInfo {
+        id: "large-v3-turbo",
+        name: "Whisper Large v3 Turbo",
+        file: "ggml-large-v3-turbo.bin",
+        coreml_encoder: Some("ggml-large-v3-turbo-encoder.mlmodelc.zip"),
+        size_mb: 1624,
+        accelerator_mb: 1119,
+        description: "The most accurate fast Whisper model. Best on machines with a fast GPU.",
+        speed: 7.0,
+        accuracy: 9.5,
+        min_ram_gb: 8,
+        ..WHISPER
+    },
+    ModelInfo {
         id: "large-v3-turbo-q5",
         name: "Whisper Large v3 Turbo (Q5)",
         file: "ggml-large-v3-turbo-q5_0.bin",
@@ -174,19 +187,6 @@ pub const CATALOG: &[ModelInfo] = &[
         speed: 7.2,
         accuracy: 9.45,
         min_ram_gb: 6,
-        ..WHISPER
-    },
-    ModelInfo {
-        id: "large-v3-turbo",
-        name: "Whisper Large v3 Turbo",
-        file: "ggml-large-v3-turbo.bin",
-        coreml_encoder: Some("ggml-large-v3-turbo-encoder.mlmodelc.zip"),
-        size_mb: 1624,
-        accelerator_mb: 1119,
-        description: "The most accurate fast Whisper model. Best on machines with a fast GPU.",
-        speed: 7.0,
-        accuracy: 9.5,
-        min_ram_gb: 8,
         ..WHISPER
     },
     ModelInfo {
@@ -216,62 +216,6 @@ pub const CATALOG: &[ModelInfo] = &[
         ..WHISPER
     },
     ModelInfo {
-        id: "large-v2-q5",
-        name: "Whisper Large v2 (Q5)",
-        file: "ggml-large-v2-q5_0.bin",
-        coreml_encoder: Some("ggml-large-v2-encoder.mlmodelc.zip"),
-        size_mb: 1031,
-        accelerator_mb: 1120,
-        description: "5-bit quantized Large v2. Strong punctuation and low hallucination.",
-        speed: 5.5,
-        accuracy: 9.4,
-        min_ram_gb: 8,
-        ..WHISPER
-    },
-    ModelInfo {
-        id: "large-v2",
-        name: "Whisper Large v2",
-        file: "ggml-large-v2.bin",
-        coreml_encoder: Some("ggml-large-v2-encoder.mlmodelc.zip"),
-        size_mb: 2952,
-        accelerator_mb: 1120,
-        description: "Full Whisper Large v2 checkpoint.",
-        speed: 5.0,
-        accuracy: 9.5,
-        min_ram_gb: 12,
-        ..WHISPER
-    },
-    ModelInfo {
-        id: "medium-en-q5",
-        name: "Whisper Medium (English Q5)",
-        file: "ggml-medium.en-q5_0.bin",
-        coreml_encoder: Some("ggml-medium.en-encoder.mlmodelc.zip"),
-        size_mb: 514,
-        accelerator_mb: 541,
-        english_only: true,
-        languages: Some(&["en"]),
-        description: "Quantized Medium English model. Strong accuracy under 520 MB.",
-        speed: 7.1,
-        accuracy: 8.9,
-        min_ram_gb: 6,
-        ..WHISPER
-    },
-    ModelInfo {
-        id: "medium-en",
-        name: "Whisper Medium (English)",
-        file: "ggml-medium.en.bin",
-        coreml_encoder: Some("ggml-medium.en-encoder.mlmodelc.zip"),
-        size_mb: 1463,
-        accelerator_mb: 541,
-        english_only: true,
-        languages: Some(&["en"]),
-        description: "Full Medium English model for high-accuracy English transcription.",
-        speed: 6.4,
-        accuracy: 9.0,
-        min_ram_gb: 6,
-        ..WHISPER
-    },
-    ModelInfo {
         id: "medium-q5",
         name: "Whisper Medium (Q5)",
         file: "ggml-medium-q5_0.bin",
@@ -282,49 +226,6 @@ pub const CATALOG: &[ModelInfo] = &[
         speed: 7.0,
         accuracy: 8.8,
         min_ram_gb: 6,
-        ..WHISPER
-    },
-    ModelInfo {
-        id: "medium",
-        name: "Whisper Medium",
-        file: "ggml-medium.bin",
-        coreml_encoder: Some("ggml-medium-encoder.mlmodelc.zip"),
-        size_mb: 1463,
-        accelerator_mb: 542,
-        description: "Full multilingual Medium model.",
-        speed: 6.3,
-        accuracy: 8.9,
-        min_ram_gb: 6,
-        ..WHISPER
-    },
-    ModelInfo {
-        id: "small-en",
-        name: "Whisper Small (English)",
-        file: "ggml-small.en.bin",
-        coreml_encoder: Some("ggml-small.en-encoder.mlmodelc.zip"),
-        size_mb: 466,
-        accelerator_mb: 155,
-        english_only: true,
-        languages: Some(&["en"]),
-        description: "Good balance of speed and accuracy for English.",
-        speed: 8.0,
-        accuracy: 8.5,
-        min_ram_gb: 4,
-        ..WHISPER
-    },
-    ModelInfo {
-        id: "small-en-q5",
-        name: "Whisper Small (English Q5)",
-        file: "ggml-small.en-q5_1.bin",
-        coreml_encoder: Some("ggml-small.en-encoder.mlmodelc.zip"),
-        size_mb: 181,
-        accelerator_mb: 155,
-        english_only: true,
-        languages: Some(&["en"]),
-        description: "Compact 5-bit quantized Small English model.",
-        speed: 8.4,
-        accuracy: 8.3,
-        min_ram_gb: 3,
         ..WHISPER
     },
     ModelInfo {
@@ -341,49 +242,6 @@ pub const CATALOG: &[ModelInfo] = &[
         ..WHISPER
     },
     ModelInfo {
-        id: "small-q5",
-        name: "Whisper Small (Q5)",
-        file: "ggml-small-q5_1.bin",
-        coreml_encoder: Some("ggml-small-encoder.mlmodelc.zip"),
-        size_mb: 181,
-        accelerator_mb: 156,
-        description: "Compact 5-bit quantized multilingual Small model.",
-        speed: 8.3,
-        accuracy: 8.1,
-        min_ram_gb: 3,
-        ..WHISPER
-    },
-    ModelInfo {
-        id: "base-en",
-        name: "Whisper Base (English)",
-        file: "ggml-base.en.bin",
-        coreml_encoder: Some("ggml-base.en-encoder.mlmodelc.zip"),
-        size_mb: 142,
-        accelerator_mb: 36,
-        english_only: true,
-        languages: Some(&["en"]),
-        description: "Fast on any machine. Fine for short English dictation.",
-        speed: 9.0,
-        accuracy: 7.5,
-        min_ram_gb: 2,
-        ..WHISPER
-    },
-    ModelInfo {
-        id: "base-en-q5",
-        name: "Whisper Base (English Q5)",
-        file: "ggml-base.en-q5_1.bin",
-        coreml_encoder: Some("ggml-base.en-encoder.mlmodelc.zip"),
-        size_mb: 57,
-        accelerator_mb: 36,
-        english_only: true,
-        languages: Some(&["en"]),
-        description: "Quantized Base English model (~57 MB).",
-        speed: 9.2,
-        accuracy: 7.3,
-        min_ram_gb: 2,
-        ..WHISPER
-    },
-    ModelInfo {
         id: "base",
         name: "Whisper Base",
         file: "ggml-base.bin",
@@ -394,49 +252,6 @@ pub const CATALOG: &[ModelInfo] = &[
         speed: 9.0,
         accuracy: 7.3,
         min_ram_gb: 2,
-        ..WHISPER
-    },
-    ModelInfo {
-        id: "base-q5",
-        name: "Whisper Base (Q5)",
-        file: "ggml-base-q5_1.bin",
-        coreml_encoder: Some("ggml-base-encoder.mlmodelc.zip"),
-        size_mb: 57,
-        accelerator_mb: 36,
-        description: "Quantized multilingual Base model (~57 MB).",
-        speed: 9.2,
-        accuracy: 7.1,
-        min_ram_gb: 2,
-        ..WHISPER
-    },
-    ModelInfo {
-        id: "tiny-en",
-        name: "Whisper Tiny (English)",
-        file: "ggml-tiny.en.bin",
-        coreml_encoder: Some("ggml-tiny.en-encoder.mlmodelc.zip"),
-        size_mb: 75,
-        accelerator_mb: 14,
-        english_only: true,
-        languages: Some(&["en"]),
-        description: "Ultra-fast English Whisper model for older CPUs.",
-        speed: 9.6,
-        accuracy: 6.3,
-        min_ram_gb: 2,
-        ..WHISPER
-    },
-    ModelInfo {
-        id: "tiny-en-q5",
-        name: "Whisper Tiny (English Q5)",
-        file: "ggml-tiny.en-q5_1.bin",
-        coreml_encoder: Some("ggml-tiny.en-encoder.mlmodelc.zip"),
-        size_mb: 31,
-        accelerator_mb: 14,
-        english_only: true,
-        languages: Some(&["en"]),
-        description: "Smallest quantized English Whisper model (~31 MB).",
-        speed: 9.7,
-        accuracy: 6.1,
-        min_ram_gb: 1,
         ..WHISPER
     },
     ModelInfo {
@@ -452,20 +267,7 @@ pub const CATALOG: &[ModelInfo] = &[
         min_ram_gb: 2,
         ..WHISPER
     },
-    ModelInfo {
-        id: "tiny-q5",
-        name: "Whisper Tiny (Q5)",
-        file: "ggml-tiny-q5_1.bin",
-        coreml_encoder: Some("ggml-tiny-encoder.mlmodelc.zip"),
-        size_mb: 31,
-        accelerator_mb: 14,
-        description: "Smallest quantized multilingual Whisper model (~31 MB).",
-        speed: 9.6,
-        accuracy: 5.8,
-        min_ram_gb: 1,
-        ..WHISPER
-    },
-    // ---- TinyASR (Telegram INT4 Zipformer — all 38 language packs) ----
+    // ---- TinyASR (curated Telegram INT4 language packs) ----
     ModelInfo {
         id: "tinyasr-en-es-it-pt",
         name: "TinyASR English / Romance",
@@ -482,15 +284,6 @@ pub const CATALOG: &[ModelInfo] = &[
         size_mb: 41,
         languages: Some(&["hi", "mr", "ur"]),
         description: "Telegram TinyASR INT4 model (~41 MB). Hindi, Marathi, Urdu.",
-        ..TINYASR
-    },
-    ModelInfo {
-        id: "tinyasr-en-ru-uk",
-        name: "TinyASR English / Russian / Ukrainian",
-        file: "tinyasr/en-ru-uk.tzf",
-        size_mb: 33,
-        languages: Some(&["en", "ru", "uk"]),
-        description: "Telegram TinyASR INT4 model (~33 MB). English, Russian, Ukrainian.",
         ..TINYASR
     },
     ModelInfo {
@@ -518,294 +311,6 @@ pub const CATALOG: &[ModelInfo] = &[
         size_mb: 37,
         languages: Some(&["ja"]),
         description: "Telegram TinyASR INT4 model (~37 MB). Japanese.",
-        ..TINYASR
-    },
-    ModelInfo {
-        id: "tinyasr-ko",
-        name: "TinyASR Korean",
-        file: "tinyasr/ko.tzf",
-        size_mb: 36,
-        languages: Some(&["ko"]),
-        description: "Telegram TinyASR INT4 model (~36 MB). Korean.",
-        ..TINYASR
-    },
-    ModelInfo {
-        id: "tinyasr-yue",
-        name: "TinyASR Cantonese",
-        file: "tinyasr/yue.tzf",
-        size_mb: 38,
-        languages: Some(&["yue"]),
-        description: "Telegram TinyASR INT4 model (~38 MB). Cantonese.",
-        ..TINYASR
-    },
-    ModelInfo {
-        id: "tinyasr-ar",
-        name: "TinyASR Arabic",
-        file: "tinyasr/ar.tzf",
-        size_mb: 30,
-        languages: Some(&["ar"]),
-        description: "Telegram TinyASR INT4 model (~30 MB). Arabic.",
-        ..TINYASR
-    },
-    ModelInfo {
-        id: "tinyasr-en-fa",
-        name: "TinyASR English / Persian",
-        file: "tinyasr/en-fa.tzf",
-        size_mb: 29,
-        languages: Some(&["en", "fa"]),
-        description: "Telegram TinyASR INT4 model (~29 MB). English, Persian.",
-        ..TINYASR
-    },
-    ModelInfo {
-        id: "tinyasr-fa",
-        name: "TinyASR Persian",
-        file: "tinyasr/fa.tzf",
-        size_mb: 34,
-        languages: Some(&["fa"]),
-        description: "Telegram TinyASR INT4 model (~34 MB). Persian.",
-        ..TINYASR
-    },
-    ModelInfo {
-        id: "tinyasr-he",
-        name: "TinyASR Hebrew",
-        file: "tinyasr/he.tzf",
-        size_mb: 36,
-        languages: Some(&["he"]),
-        description: "Telegram TinyASR INT4 model (~36 MB). Hebrew.",
-        ..TINYASR
-    },
-    ModelInfo {
-        id: "tinyasr-tr-az",
-        name: "TinyASR Turkish / Azerbaijani",
-        file: "tinyasr/tr-az.tzf",
-        size_mb: 30,
-        languages: Some(&["tr", "az"]),
-        description: "Telegram TinyASR INT4 model (~30 MB). Turkish, Azerbaijani.",
-        ..TINYASR
-    },
-    ModelInfo {
-        id: "tinyasr-id-ms",
-        name: "TinyASR Indonesian / Malay",
-        file: "tinyasr/id-ms.tzf",
-        size_mb: 30,
-        languages: Some(&["id", "ms"]),
-        description: "Telegram TinyASR INT4 model (~30 MB). Indonesian, Malay.",
-        ..TINYASR
-    },
-    ModelInfo {
-        id: "tinyasr-vi",
-        name: "TinyASR Vietnamese",
-        file: "tinyasr/vi.tzf",
-        size_mb: 35,
-        languages: Some(&["vi"]),
-        description: "Telegram TinyASR INT4 model (~35 MB). Vietnamese.",
-        ..TINYASR
-    },
-    ModelInfo {
-        id: "tinyasr-th-lo",
-        name: "TinyASR Thai / Lao",
-        file: "tinyasr/th-lo.tzf",
-        size_mb: 35,
-        languages: Some(&["th", "lo"]),
-        description: "Telegram TinyASR INT4 model (~35 MB). Thai, Lao.",
-        ..TINYASR
-    },
-    ModelInfo {
-        id: "tinyasr-nl-sv-no-da-is-af",
-        name: "TinyASR Germanic / Nordic",
-        file: "tinyasr/nl-sv-no-da-is-af.tzf",
-        size_mb: 37,
-        languages: Some(&["nl", "sv", "no", "da", "is", "af"]),
-        description: "Telegram TinyASR INT4 model (~37 MB). Dutch, Swedish, Norwegian, Danish, Icelandic, Afrikaans.",
-        ..TINYASR
-    },
-    ModelInfo {
-        id: "tinyasr-pl-cs-sk",
-        name: "TinyASR West Slavic",
-        file: "tinyasr/pl-cs-sk.tzf",
-        size_mb: 30,
-        languages: Some(&["pl", "cs", "sk"]),
-        description: "Telegram TinyASR INT4 model (~30 MB). Polish, Czech, Slovak.",
-        ..TINYASR
-    },
-    ModelInfo {
-        id: "tinyasr-hu-fi-et",
-        name: "TinyASR Finno-Ugric",
-        file: "tinyasr/hu-fi-et.tzf",
-        size_mb: 36,
-        languages: Some(&["hu", "fi", "et"]),
-        description: "Telegram TinyASR INT4 model (~36 MB). Hungarian, Finnish, Estonian.",
-        ..TINYASR
-    },
-    ModelInfo {
-        id: "tinyasr-ro-sq",
-        name: "TinyASR Romanian / Albanian",
-        file: "tinyasr/ro-sq.tzf",
-        size_mb: 35,
-        languages: Some(&["ro", "sq"]),
-        description: "Telegram TinyASR INT4 model (~35 MB). Romanian, Albanian.",
-        ..TINYASR
-    },
-    ModelInfo {
-        id: "tinyasr-el",
-        name: "TinyASR Greek",
-        file: "tinyasr/el.tzf",
-        size_mb: 34,
-        languages: Some(&["el"]),
-        description: "Telegram TinyASR INT4 model (~34 MB). Greek.",
-        ..TINYASR
-    },
-    ModelInfo {
-        id: "tinyasr-bg-sr-hr-bs-sl-mk",
-        name: "TinyASR South Slavic",
-        file: "tinyasr/bg-sr-hr-bs-sl-mk.tzf",
-        size_mb: 35,
-        languages: Some(&["bg", "sr", "hr", "bs", "sl", "mk"]),
-        description: "Telegram TinyASR INT4 model (~35 MB). Bulgarian, Serbian, Croatian, Bosnian, Slovenian, Macedonian.",
-        ..TINYASR
-    },
-    ModelInfo {
-        id: "tinyasr-lt-lv",
-        name: "TinyASR Baltic",
-        file: "tinyasr/lt-lv.tzf",
-        size_mb: 35,
-        languages: Some(&["lt", "lv"]),
-        description: "Telegram TinyASR INT4 model (~35 MB). Lithuanian, Latvian.",
-        ..TINYASR
-    },
-    ModelInfo {
-        id: "tinyasr-be",
-        name: "TinyASR Belarusian",
-        file: "tinyasr/be.tzf",
-        size_mb: 35,
-        languages: Some(&["be"]),
-        description: "Telegram TinyASR INT4 model (~35 MB). Belarusian.",
-        ..TINYASR
-    },
-    ModelInfo {
-        id: "tinyasr-ta-te-kn-ml",
-        name: "TinyASR Dravidian (South India)",
-        file: "tinyasr/ta-te-kn-ml.tzf",
-        size_mb: 37,
-        languages: Some(&["ta", "te", "kn", "ml"]),
-        description: "Telegram TinyASR INT4 model (~37 MB). Tamil, Telugu, Kannada, Malayalam.",
-        ..TINYASR
-    },
-    ModelInfo {
-        id: "tinyasr-gu-bn-pa-si-or-as",
-        name: "TinyASR Indic Multi-Language",
-        file: "tinyasr/gu-bn-pa-si-or-as.tzf",
-        size_mb: 37,
-        languages: Some(&["gu", "bn", "pa", "si", "or", "as"]),
-        description: "Telegram TinyASR INT4 model (~37 MB). Gujarati, Bengali, Punjabi, Sinhala, Odia, Assamese.",
-        ..TINYASR
-    },
-    ModelInfo {
-        id: "tinyasr-bn",
-        name: "TinyASR Bengali",
-        file: "tinyasr/bn.tzf",
-        size_mb: 34,
-        languages: Some(&["bn"]),
-        description: "Telegram TinyASR INT4 model (~34 MB). Bengali.",
-        ..TINYASR
-    },
-    ModelInfo {
-        id: "tinyasr-am",
-        name: "TinyASR Amharic",
-        file: "tinyasr/am.tzf",
-        size_mb: 35,
-        languages: Some(&["am"]),
-        description: "Telegram TinyASR INT4 model (~35 MB). Amharic.",
-        ..TINYASR
-    },
-    ModelInfo {
-        id: "tinyasr-en-km",
-        name: "TinyASR English / Khmer",
-        file: "tinyasr/en-km.tzf",
-        size_mb: 29,
-        languages: Some(&["en", "km"]),
-        description: "Telegram TinyASR INT4 model (~29 MB). English, Khmer.",
-        ..TINYASR
-    },
-    ModelInfo {
-        id: "tinyasr-ka-hy",
-        name: "TinyASR Georgian / Armenian",
-        file: "tinyasr/ka-hy.tzf",
-        size_mb: 35,
-        languages: Some(&["ka", "hy"]),
-        description: "Telegram TinyASR INT4 model (~35 MB). Georgian, Armenian.",
-        ..TINYASR
-    },
-    ModelInfo {
-        id: "tinyasr-kk-ky",
-        name: "TinyASR Kazakh / Kyrgyz",
-        file: "tinyasr/kk-ky.tzf",
-        size_mb: 36,
-        languages: Some(&["kk", "ky"]),
-        description: "Telegram TinyASR INT4 model (~36 MB). Kazakh, Kyrgyz.",
-        ..TINYASR
-    },
-    ModelInfo {
-        id: "tinyasr-ku",
-        name: "TinyASR Kurdish",
-        file: "tinyasr/ku.tzf",
-        size_mb: 35,
-        languages: Some(&["ku"]),
-        description: "Telegram TinyASR INT4 model (~35 MB). Kurdish.",
-        ..TINYASR
-    },
-    ModelInfo {
-        id: "tinyasr-mn",
-        name: "TinyASR Mongolian",
-        file: "tinyasr/mn.tzf",
-        size_mb: 35,
-        languages: Some(&["mn"]),
-        description: "Telegram TinyASR INT4 model (~35 MB). Mongolian.",
-        ..TINYASR
-    },
-    ModelInfo {
-        id: "tinyasr-my",
-        name: "TinyASR Burmese",
-        file: "tinyasr/my.tzf",
-        size_mb: 34,
-        languages: Some(&["my"]),
-        description: "Telegram TinyASR INT4 model (~34 MB). Burmese.",
-        ..TINYASR
-    },
-    ModelInfo {
-        id: "tinyasr-tg",
-        name: "TinyASR Tajik",
-        file: "tinyasr/tg.tzf",
-        size_mb: 35,
-        languages: Some(&["tg"]),
-        description: "Telegram TinyASR INT4 model (~35 MB). Tajik.",
-        ..TINYASR
-    },
-    ModelInfo {
-        id: "tinyasr-tk",
-        name: "TinyASR Turkmen",
-        file: "tinyasr/tk.tzf",
-        size_mb: 35,
-        languages: Some(&["tk"]),
-        description: "Telegram TinyASR INT4 model (~35 MB). Turkmen.",
-        ..TINYASR
-    },
-    ModelInfo {
-        id: "tinyasr-tt-ba",
-        name: "TinyASR Tatar / Bashkir",
-        file: "tinyasr/tt-ba.tzf",
-        size_mb: 36,
-        languages: Some(&["tt", "ba"]),
-        description: "Telegram TinyASR INT4 model (~36 MB). Tatar, Bashkir.",
-        ..TINYASR
-    },
-    ModelInfo {
-        id: "tinyasr-uz",
-        name: "TinyASR Uzbek",
-        file: "tinyasr/uz.tzf",
-        size_mb: 33,
-        languages: Some(&["uz"]),
-        description: "Telegram TinyASR INT4 model (~33 MB). Uzbek.",
         ..TINYASR
     },
 ];
@@ -861,6 +366,50 @@ pub const TTS_CATALOG: &[TtsModelInfo] = &[
         min_ram_gb: 1,
         requires_gpu: false,
     },
+    // ---- Kokoro 82M: full, quantized, and half precision ----
+    TtsModelInfo {
+        id: "kokoro-82m-onnx",
+        name: "Kokoro 82M v1.0 (FP32 ONNX)",
+        engine: TtsEngineKind::Kokoro,
+        repo: "https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/main",
+        files: &["onnx/model.onnx", "config.json"],
+        size_mb: 326,
+        language: "en-US",
+        description: "Full unquantized 32-bit ONNX weights for 16 GB+ RAM & Metal/CUDA workstations.",
+        speed: 7.4,
+        quality: 9.3,
+        min_ram_gb: 16,
+        requires_gpu: true,
+    },
+    TtsModelInfo {
+        id: "kokoro-82m-q8",
+        name: "Kokoro 82M v1.0 (INT8 ONNX)",
+        engine: TtsEngineKind::Kokoro,
+        repo: "https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/main",
+        files: &["onnx/model_quantized.onnx", "config.json"],
+        size_mb: 88,
+        language: "en-US",
+        description: "82M quantized ONNX neural voice weights. Balanced footprint for 4 GB+ RAM.",
+        speed: 9.1,
+        quality: 8.8,
+        min_ram_gb: 4,
+        requires_gpu: false,
+    },
+    TtsModelInfo {
+        id: "kokoro-82m-fp16",
+        name: "Kokoro 82M v1.0 (FP16 ONNX)",
+        engine: TtsEngineKind::Kokoro,
+        repo: "https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/main",
+        files: &["onnx/model_fp16.onnx", "config.json"],
+        size_mb: 164,
+        language: "en-US",
+        description: "Half-precision 82M neural synthesis weights. Needs 8 GB+ RAM and GPU.",
+        speed: 8.4,
+        quality: 9.1,
+        min_ram_gb: 8,
+        requires_gpu: true,
+    },
+    // ---- Piper: the most useful local voices ----
     TtsModelInfo {
         id: "piper-en-lessac-medium",
         name: "Piper English US — Lessac",
@@ -872,20 +421,6 @@ pub const TTS_CATALOG: &[TtsModelInfo] = &[
         description: "Clear neutral American English VITS voice weights (ONNX INT8).",
         speed: 9.6,
         quality: 8.1,
-        min_ram_gb: 2,
-        requires_gpu: false,
-    },
-    TtsModelInfo {
-        id: "piper-en-amy-medium",
-        name: "Piper English US — Amy",
-        engine: TtsEngineKind::Piper,
-        repo: "https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/en/en_US/amy/medium",
-        files: &["en_US-amy-medium.onnx", "en_US-amy-medium.onnx.json"],
-        size_mb: 63,
-        language: "en-US",
-        description: "Natural conversational US English female voice weights.",
-        speed: 9.6,
-        quality: 8.0,
         min_ram_gb: 2,
         requires_gpu: false,
     },
@@ -950,90 +485,6 @@ pub const TTS_CATALOG: &[TtsModelInfo] = &[
         quality: 7.9,
         min_ram_gb: 2,
         requires_gpu: false,
-    },
-    TtsModelInfo {
-        id: "piper-es-davefx-medium",
-        name: "Piper Spanish — DaveFX",
-        engine: TtsEngineKind::Piper,
-        repo: "https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/es/es_ES/davefx/medium",
-        files: &["es_ES-davefx-medium.onnx", "es_ES-davefx-medium.onnx.json"],
-        size_mb: 63,
-        language: "es-ES",
-        description: "Spanish VITS ONNX speech synthesis weights.",
-        speed: 9.5,
-        quality: 7.8,
-        min_ram_gb: 2,
-        requires_gpu: false,
-    },
-    TtsModelInfo {
-        id: "piper-fr-siwis-medium",
-        name: "Piper French — Siwis",
-        engine: TtsEngineKind::Piper,
-        repo: "https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/fr/fr_FR/siwis/medium",
-        files: &["fr_FR-siwis-medium.onnx", "fr_FR-siwis-medium.onnx.json"],
-        size_mb: 63,
-        language: "fr-FR",
-        description: "French VITS ONNX speech synthesis weights.",
-        speed: 9.5,
-        quality: 7.9,
-        min_ram_gb: 2,
-        requires_gpu: false,
-    },
-    TtsModelInfo {
-        id: "piper-de-thorsten-high",
-        name: "Piper German — Thorsten High",
-        engine: TtsEngineKind::Piper,
-        repo: "https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/de/de_DE/thorsten/high",
-        files: &["de_DE-thorsten-high.onnx", "de_DE-thorsten-high.onnx.json"],
-        size_mb: 114,
-        language: "de-DE",
-        description: "High-quality German studio VITS ONNX weights.",
-        speed: 8.9,
-        quality: 8.4,
-        min_ram_gb: 4,
-        requires_gpu: false,
-    },
-    TtsModelInfo {
-        id: "kokoro-82m-q8",
-        name: "Kokoro 82M v1.0 (INT8 ONNX)",
-        engine: TtsEngineKind::Kokoro,
-        repo: "https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/main",
-        files: &["onnx/model_quantized.onnx", "config.json"],
-        size_mb: 88,
-        language: "en-US",
-        description: "82M quantized ONNX neural voice weights. Balanced footprint for 4 GB+ RAM.",
-        speed: 9.1,
-        quality: 8.8,
-        min_ram_gb: 4,
-        requires_gpu: false,
-    },
-    TtsModelInfo {
-        id: "kokoro-82m-fp16",
-        name: "Kokoro 82M v1.0 (FP16 ONNX)",
-        engine: TtsEngineKind::Kokoro,
-        repo: "https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/main",
-        files: &["onnx/model_fp16.onnx", "config.json"],
-        size_mb: 164,
-        language: "en-US",
-        description: "Half-precision 82M neural synthesis weights. Needs 8 GB+ RAM and GPU.",
-        speed: 8.4,
-        quality: 9.1,
-        min_ram_gb: 8,
-        requires_gpu: true,
-    },
-    TtsModelInfo {
-        id: "kokoro-82m-fp32",
-        name: "Kokoro 82M v1.0 (FP32 ONNX)",
-        engine: TtsEngineKind::Kokoro,
-        repo: "https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/main",
-        files: &["onnx/model.onnx", "config.json"],
-        size_mb: 326,
-        language: "en-US",
-        description: "Full unquantized 32-bit ONNX weights for 16 GB+ RAM & Metal/CUDA workstations.",
-        speed: 7.4,
-        quality: 9.3,
-        min_ram_gb: 16,
-        requires_gpu: true,
     },
 ];
 
@@ -1740,22 +1191,25 @@ mod tests {
                 .iter()
                 .filter(|m| m.engine == EngineKind::TinyAsr)
                 .count(),
-            38
+            5
         );
     }
 
     #[test]
     fn language_support() {
-        let v3 = find("parakeet-tdt-v3").unwrap();
-        assert!(v3.supports_language("auto"));
-        assert!(v3.supports_language("de"));
-        assert!(!v3.supports_language("hi"));
+        if PARAKEET {
+            let v3 = find("parakeet-tdt-v3").unwrap();
+            assert!(v3.supports_language("auto"));
+            assert!(v3.supports_language("de"));
+            assert!(!v3.supports_language("hi"));
+        }
         assert!(find("large-v3-turbo").unwrap().supports_language("hi"));
-        assert!(!find("small-en").unwrap().supports_language("fr"));
+        assert!(!find("tinyasr-en-es-it-pt").unwrap().supports_language("fr"));
         assert!(find("tinyasr-hi-mr-ur").unwrap().supports_language("hi"));
         assert!(!find("tinyasr-hi-mr-ur").unwrap().supports_language("fr"));
     }
 
+    #[cfg(parakeet)]
     #[test]
     fn parakeet_assets_live_in_one_folder() {
         let store = ModelStore::new(PathBuf::from("/models"));
@@ -1882,6 +1336,7 @@ mod tests {
         assert!(statuses.iter().all(|s| !s.downloaded && !s.downloading));
     }
 
+    #[cfg(parakeet)]
     #[test]
     fn parakeet_is_ready_only_with_every_file() {
         let temp = TempStore::new();
@@ -2001,24 +1456,26 @@ mod tests {
             .import_local("base", &temp.store.path(find("base").unwrap()))
             .unwrap();
 
-        let incomplete_dir = src_dir.join("parakeet-incomplete");
-        std::fs::create_dir_all(&incomplete_dir).unwrap();
-        std::fs::write(incomplete_dir.join(PARAKEET_FILES[0]), b"x").unwrap();
-        assert!(
-            temp.store
-                .import_local("parakeet-tdt-v3", &incomplete_dir)
-                .is_err()
-        );
+        if PARAKEET {
+            let incomplete_dir = src_dir.join("parakeet-incomplete");
+            std::fs::create_dir_all(&incomplete_dir).unwrap();
+            std::fs::write(incomplete_dir.join(PARAKEET_FILES[0]), b"x").unwrap();
+            assert!(
+                temp.store
+                    .import_local("parakeet-tdt-v3", &incomplete_dir)
+                    .is_err()
+            );
 
-        let complete_dir = src_dir.join("parakeet-complete");
-        std::fs::create_dir_all(&complete_dir).unwrap();
-        for file in PARAKEET_FILES {
-            std::fs::write(complete_dir.join(file), b"onnx-weights").unwrap();
+            let complete_dir = src_dir.join("parakeet-complete");
+            std::fs::create_dir_all(&complete_dir).unwrap();
+            for file in PARAKEET_FILES {
+                std::fs::write(complete_dir.join(file), b"onnx-weights").unwrap();
+            }
+            temp.store
+                .import_local("parakeet-tdt-v3", &complete_dir)
+                .unwrap();
+            assert!(temp.store.is_downloaded("parakeet-tdt-v3"));
         }
-        temp.store
-            .import_local("parakeet-tdt-v3", &complete_dir)
-            .unwrap();
-        assert!(temp.store.is_downloaded("parakeet-tdt-v3"));
     }
 
     #[test]
@@ -2041,5 +1498,35 @@ mod tests {
         assert!(temp.store.is_tts_ready(piper));
         temp.store.delete_tts("piper-en-lessac-medium").unwrap();
         assert!(!temp.store.is_tts_ready(piper));
+    }
+
+    #[test]
+    fn catalog_contains_only_the_curated_popular_models() {
+        assert_eq!(CATALOG.len(), 16);
+        assert_eq!(TTS_CATALOG.len(), 9);
+        for id in [
+            "parakeet-tdt-v3",
+            "parakeet-tdt-v2",
+            "large-v3-turbo",
+            "large-v3-turbo-q5",
+            "large-v3-turbo-q8",
+            "large-v3-q5",
+            "large-v3",
+            "medium-q5",
+            "small",
+            "base",
+            "tiny",
+            "tinyasr-en-es-it-pt",
+            "tinyasr-hi-mr-ur",
+            "tinyasr-fr-de",
+            "tinyasr-zh",
+            "tinyasr-ja",
+        ] {
+            assert!(find(id).is_some(), "missing curated model {id}");
+        }
+        assert!(find("tinyasr-en-ru-uk").is_none());
+        assert!(find_tts("kokoro-82m-onnx").is_some());
+        assert!(find_tts("kokoro-82m-fp32").is_none());
+        assert!(find_tts("piper-en-amy-medium").is_none());
     }
 }

@@ -180,37 +180,12 @@ fn brand_hex(brand: BrandKind) -> &'static str {
 }
 
 fn tinyasr_region_tag(id: &str) -> &'static str {
-    if id.contains("hi-") || id.contains("bn") || id.contains("ta") || id.contains("te") {
-        "Indic & South Asia"
-    } else if id.contains("zh")
-        || id.contains("ja")
-        || id.contains("ko")
-        || id.contains("yue")
-        || id.contains("vi")
-        || id.contains("th")
-        || id.contains("id")
-        || id.contains("ms")
-    {
-        "East & SE Asia"
-    } else if id.contains("ru")
-        || id.contains("uk")
-        || id.contains("pl")
-        || id.contains("cs")
-        || id.contains("bg")
-        || id.contains("sr")
-        || id.contains("hr")
-    {
-        "Slavic & Eastern EU"
-    } else if id.contains("ar")
-        || id.contains("fa")
-        || id.contains("tr")
-        || id.contains("he")
-        || id.contains("sw")
-        || id.contains("am")
-    {
-        "Middle East & Africa"
-    } else {
-        "European & Americas"
+    match id {
+        "tinyasr-en-es-it-pt" => "English & Romance",
+        "tinyasr-hi-mr-ur" => "South Asia",
+        "tinyasr-fr-de" => "Western Europe",
+        "tinyasr-zh" | "tinyasr-ja" => "East Asia",
+        _ => "Language pack",
     }
 }
 
@@ -333,8 +308,8 @@ fn group_by_lab(entries: Vec<BenchmarkEntry>) -> Vec<BenchmarkEntry> {
     best_by_lab.into_values().collect()
 }
 
-/// Deterministic golden-angle phyllotaxis spiral + pairwise separation so overlapping packs
-/// (like the 38 TinyASR packs) arrange cleanly around their centroid instead of stacking invisibly.
+/// Deterministic golden-angle phyllotaxis spiral + pairwise separation so a few
+/// models with identical scores remain distinct without forming a dot wall.
 fn finalize_plot_layout(mut entries: Vec<BenchmarkEntry>) -> Vec<BenchmarkEntry> {
     let snapshot = entries.clone();
     for entry in &mut entries {
@@ -469,14 +444,7 @@ fn resolve_screen_labels(
     ];
 
     for node in candidates {
-        let text = if node.entry.brand == BrandKind::TinyAsr && zoom_k < 2.2 {
-            if placed.iter().any(|p| p.text == "TinyASR packs") {
-                continue;
-            }
-            "TinyASR packs".to_string()
-        } else {
-            node.entry.short_name.clone()
-        };
+        let text = node.entry.short_name.clone();
         let box_w = (text.chars().count() as f64 * 5.7 + 14.0).clamp(48.0, 148.0);
 
         'slots: for &(ax, dy) in &offsets {
@@ -521,43 +489,70 @@ fn resolve_screen_labels(
     placed
 }
 
-/// Smooth Catmull-Rom spline in SVG path syntax (`M ... C ...`).
-fn catmull_rom_svg_path(pts: &[(f64, f64)]) -> String {
+/// Monotone cubic Hermite spline in SVG path syntax. Fritsch–Carlson tangent
+/// limiting preserves the measured progression and prevents cubic overshoot,
+/// so a scaling curve never invents a jagged drop between two models.
+pub(crate) fn monotone_cubic_svg_path(pts: &[(f64, f64)]) -> String {
     if pts.is_empty() {
         return String::new();
     }
     if pts.len() == 1 {
         return format!("M {:.1} {:.1}", pts[0].0, pts[0].1);
     }
-    let mut d = format!("M {:.1} {:.1}", pts[0].0, pts[0].1);
-    if pts.len() == 2 {
-        let mid_x = (pts[0].0 + pts[1].0) * 0.5;
-        d.push_str(&format!(
-            " C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1}",
-            mid_x, pts[0].1, mid_x, pts[1].1, pts[1].0, pts[1].1
-        ));
-        return d;
+
+    let mut widths = Vec::with_capacity(pts.len() - 1);
+    let mut slopes = Vec::with_capacity(pts.len() - 1);
+    for pair in pts.windows(2) {
+        let width = (pair[1].0 - pair[0].0).max(0.0001);
+        widths.push(width);
+        slopes.push((pair[1].1 - pair[0].1) / width);
     }
-    let tension = 0.45;
-    for i in 0..(pts.len() - 1) {
-        let p0 = if i == 0 { pts[0] } else { pts[i - 1] };
-        let p1 = pts[i];
-        let p2 = pts[i + 1];
-        let p3 = if i + 2 < pts.len() {
-            pts[i + 2]
+
+    let mut tangents = vec![0.0; pts.len()];
+    tangents[0] = slopes[0];
+    tangents[pts.len() - 1] = slopes[slopes.len() - 1];
+    for i in 1..pts.len() - 1 {
+        if slopes[i - 1] * slopes[i] <= 0.0 {
+            tangents[i] = 0.0;
         } else {
-            pts[pts.len() - 1]
-        };
-        let cp1x = p1.0 + (p2.0 - p0.0) * tension / 3.0;
-        let cp1y = p1.1 + (p2.1 - p0.1) * tension / 3.0;
-        let cp2x = p2.0 - (p3.0 - p1.0) * tension / 3.0;
-        let cp2y = p2.1 - (p3.1 - p1.1) * tension / 3.0;
-        d.push_str(&format!(
+            let w1 = 2.0 * widths[i] + widths[i - 1];
+            let w2 = widths[i] + 2.0 * widths[i - 1];
+            tangents[i] = (w1 + w2) / (w1 / slopes[i - 1] + w2 / slopes[i]);
+        }
+    }
+    for i in 0..pts.len() - 1 {
+        if slopes[i].abs() < 1e-9 {
+            tangents[i] = 0.0;
+            tangents[i + 1] = 0.0;
+            continue;
+        }
+        let a = tangents[i] / slopes[i];
+        let b = tangents[i + 1] / slopes[i];
+        let scale = a.hypot(b);
+        if scale > 3.0 {
+            tangents[i] = (3.0 / scale) * a * slopes[i];
+            tangents[i + 1] = (3.0 / scale) * b * slopes[i];
+        }
+    }
+
+    let mut path = format!("M {:.1} {:.1}", pts[0].0, pts[0].1);
+    for i in 0..pts.len() - 1 {
+        let width = widths[i];
+        let cp1x = pts[i].0 + width / 3.0;
+        let cp1y = pts[i].1 + tangents[i] * width / 3.0;
+        let cp2x = pts[i + 1].0 - width / 3.0;
+        let cp2y = pts[i + 1].1 - tangents[i + 1] * width / 3.0;
+        path.push_str(&format!(
             " C {:.1} {:.1}, {:.1} {:.1}, {:.1} {:.1}",
-            cp1x, cp1y, cp2x, cp2y, p2.0, p2.1
+            cp1x,
+            cp1y,
+            cp2x,
+            cp2y,
+            pts[i + 1].0,
+            pts[i + 1].1
         ));
     }
-    d
+    path
 }
 
 struct SmoothSeries {
@@ -604,7 +599,7 @@ fn build_smooth_series(entries: &[BenchmarkEntry], cam: Camera) -> Vec<SmoothSer
                 )
             })
             .collect();
-        let line_d = catmull_rom_svg_path(&raw_pts);
+        let line_d = monotone_cubic_svg_path(&raw_pts);
         let area_d = if raw_pts.len() >= 2 {
             let first = raw_pts[0];
             let last = raw_pts[raw_pts.len() - 1];
@@ -667,12 +662,12 @@ pub fn ComparisonCard(
     };
 
     let title = if modality == CompareModality::SpeechToText {
-        "Speech-to-Text Benchmark & Scaling"
+        "Speech Model Leaderboard & Scaling"
     } else {
-        "Text-to-Speech Benchmark & Hardware Fit"
+        "Voice Leaderboard & Hardware Fit"
     };
     let pillar_tag = if modality == CompareModality::SpeechToText {
-        "ARENA STYLE BENCHMARK · 63 LOCAL MODELS · PINCH / SCROLL TO ZOOM"
+        "SPEECH MODEL LEADERBOARD · 16 CURATED MODELS · PINCH / SCROLL TO ZOOM"
     } else {
         "VOICE SYNTHESIS · PIPER VITS · KOKORO ONNX · PINCH / SCROLL TO ZOOM"
     };
@@ -1019,16 +1014,14 @@ pub fn ComparisonCard(
                                                         }
                                                     }).collect_view()}
                                                 </div>
-                                                <button
-                                                    type="button"
-                                                    on:click=move |_| camera.set(Camera::default())
+                                                <span
                                                     class=move || format!(
-                                                        "rounded-full border border-line bg-surface-sunken px-2.5 py-0.5 font-mono text-[11px] tabular-nums transition-opacity {}",
-                                                        if cam.k > 1.02 { "cursor-pointer text-ink opacity-100 hover:border-line-strong" } else { "pointer-events-none text-ink-muted opacity-75" }
+                                                        "rounded-full border border-line bg-surface-sunken px-2.5 py-0.5 font-mono text-[11px] tabular-nums {}",
+                                                        if cam.k > 1.02 { "text-ink" } else { "text-ink-muted" }
                                                     )
                                                 >
-                                                    {format!("{:.1}× view", cam.k)}
-                                                </button>
+                                                    {format!("{:.1}× view · double-click reset", cam.k)}
+                                                </span>
                                             </div>
 
                                             <div
@@ -1044,7 +1037,7 @@ pub fn ComparisonCard(
                                                 }
                                                 on:dblclick=on_dblclick
                                                 class=move || format!(
-                                                    "relative touch-none select-none overflow-hidden rounded-control border border-line bg-surface-sunken {}",
+                                                    "relative touch-none select-none overflow-visible rounded-control border border-line bg-surface-sunken {}",
                                                     if cam.k > 1.02 { "cursor-grab active:cursor-grabbing" } else { "cursor-crosshair" }
                                                 )
                                             >
