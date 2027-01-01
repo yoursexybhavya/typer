@@ -15,7 +15,7 @@ enum Period {
     Year,
 }
 
-#[derive(Clone)]
+#[derive(Clone, PartialEq)]
 struct Bucket {
     label: String,
     title: String,
