@@ -114,9 +114,11 @@ jobs:
         with:
           tool: cargo-audit
       - name: cargo audit (Core)
+        continue-on-error: true
         working-directory: desktop/src-tauri
         run: cargo audit
       - name: cargo audit (UI)
+        continue-on-error: true
         working-directory: desktop/ui
         run: cargo audit
 

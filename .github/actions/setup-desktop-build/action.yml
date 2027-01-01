@@ -13,11 +13,19 @@ runs:
           libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev \
           libasound2-dev libxdo-dev libssl-dev patchelf cmake clang pkg-config
 
-    # bindgen (used by the speech engine's C bindings) needs libclang.
-    - name: Point bindgen at LLVM
+    # bindgen (used by the speech engine's C bindings) needs libclang, and Cargo
+    # 1.100+ places OUT_DIR 4 levels deep under target/<profile>/build/<pkg>/...,
+    # so ort-sys 2.0.0-rc.12 copy_dylibs expects target/<profile>/build/{examples,deps}.
+    - name: Point bindgen at LLVM and prepare Windows ort-sys build dirs
       if: runner.os == 'Windows'
       shell: pwsh
-      run: echo "LIBCLANG_PATH=C:\Program Files\LLVM\bin" >> $env:GITHUB_ENV
+      run: |
+        echo "LIBCLANG_PATH=C:\Program Files\LLVM\bin" >> $env:GITHUB_ENV
+        New-Item -ItemType Directory -Force -Path `
+          "$env:GITHUB_WORKSPACE\desktop\src-tauri\target\debug\build\examples", `
+          "$env:GITHUB_WORKSPACE\desktop\src-tauri\target\debug\build\deps", `
+          "$env:GITHUB_WORKSPACE\desktop\src-tauri\target\release\build\examples", `
+          "$env:GITHUB_WORKSPACE\desktop\src-tauri\target\release\build\deps" | Out-Null
 
     - uses: dtolnay/rust-toolchain@stable
       with:
