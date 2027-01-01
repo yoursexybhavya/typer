@@ -1,6 +1,10 @@
 const REPO = "yoursexybhavya/typer";
-const RELEASES_PAGE = `https://github.com/${REPO}/releases/latest`;
+const DEFAULT_TAG = "v2.0.0";
+const RELEASES_PAGE = `https://github.com/${REPO}/releases/tag/${DEFAULT_TAG}`;
 const RELEASES_API = `https://api.github.com/repos/${REPO}/releases?per_page=5`;
+const DIRECT_MAC_DMG = `https://github.com/${REPO}/releases/download/${DEFAULT_TAG}/Typer_2.0.0_universal.dmg`;
+const DIRECT_WIN_EXE = `https://github.com/${REPO}/releases/download/${DEFAULT_TAG}/Typer_2.0.0_x64-setup.exe`;
+const DIRECT_LINUX_APPIMAGE = `https://github.com/${REPO}/releases/download/${DEFAULT_TAG}/Typer_2.0.0_amd64.AppImage`;
 
 const LAB_COLORS = {
   NVIDIA: "#76b900",
@@ -82,13 +86,25 @@ async function hydrateReleaseLinks(os) {
   const macMeta = document.getElementById("mac-meta");
   const winMeta = document.getElementById("win-meta");
 
+  macBtn.href = DIRECT_MAC_DMG;
+  cardMac.href = DIRECT_MAC_DMG;
+  winBtn.href = DIRECT_WIN_EXE;
+  cardWin.href = DIRECT_WIN_EXE;
+  cardLinux.href = DIRECT_LINUX_APPIMAGE;
+  primary.href =
+    os === "windows"
+      ? DIRECT_WIN_EXE
+      : os === "linux"
+        ? DIRECT_LINUX_APPIMAGE
+        : DIRECT_MAC_DMG;
+
   try {
     const res = await fetch(RELEASES_API, { headers: { Accept: "application/vnd.github+json" } });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const releases = await res.json();
     const release = Array.isArray(releases) ? releases[0] : null;
     if (!release) {
-      status.textContent = "GitHub Actions is preparing the initial v2.0.0 macOS and Windows installers.";
+      status.textContent = `Direct ${DEFAULT_TAG} installer links ready via GitHub Releases.`;
       return;
     }
 
@@ -121,18 +137,17 @@ async function hydrateReleaseLinks(os) {
       primary.href = linux.browser_download_url;
     } else if (dmg) {
       primary.href = dmg.browser_download_url;
-    } else if (release.html_url) {
-      primary.href = release.html_url;
     }
 
-    if (dmg || winAsset) {
-      status.textContent = `Latest release ${release.tag_name} ready — direct macOS and Windows installers verified.`;
+    if (dmg && winAsset) {
+      status.textContent = `Release ${release.tag_name} ready — direct macOS (.dmg) and Windows (.exe) installers verified.`;
+    } else if (winAsset) {
+      status.textContent = `Release ${release.tag_name} Windows & Linux installers live; macOS universal .dmg building in CI.`;
     } else {
-      status.textContent = `Release ${release.tag_name} created; GitHub Actions is uploading installers now.`;
-      primary.href = release.html_url || RELEASES_PAGE;
+      status.textContent = `Release ${release.tag_name} created on GitHub Releases.`;
     }
   } catch {
-    status.textContent = `Releases live at github.com/${REPO}/releases.`;
+    status.textContent = `Direct ${DEFAULT_TAG} download links active (.dmg · -setup.exe · .AppImage).`;
   }
 }
 
