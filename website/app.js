@@ -13,24 +13,24 @@ const LAB_COLORS = {
 };
 
 const STT_MODELS = [
-  { id: "parakeet-tdt-v3", name: "Parakeet v3", lab: "NVIDIA", speed: 9.7, quality: 9.2, size: "640 MB", detail: "NVIDIA · 25 languages · Top Sweet Spot", pareto: true },
-  { id: "parakeet-tdt-v2", name: "Parakeet v2 EN", lab: "NVIDIA", speed: 9.8, quality: 9.1, size: "631 MB", detail: "NVIDIA · English flagship", pareto: true },
-  { id: "large-v3-turbo-q5", name: "Whisper Large v3 Turbo Q5", lab: "OpenAI", speed: 7.5, quality: 9.4, size: "547 MB", detail: "OpenAI · 99 languages", pareto: false },
-  { id: "large-v3-turbo", name: "Whisper Large v3 Turbo", lab: "OpenAI", speed: 7.0, quality: 9.5, size: "1.6 GB", detail: "OpenAI · 99 languages", pareto: true },
-  { id: "large-v3-q5", name: "Whisper Large v3 Q5", lab: "OpenAI", speed: 5.5, quality: 9.6, size: "1.0 GB", detail: "OpenAI · 99 languages", pareto: true },
-  { id: "large-v3", name: "Whisper Large v3", lab: "OpenAI", speed: 5.0, quality: 9.7, size: "2.9 GB", detail: "OpenAI · Highest Whisper accuracy", pareto: true },
-  { id: "tinyasr-en-es-it-pt", name: "TinyASR ×38 Language Packs", lab: "Telegram", speed: 9.9, quality: 7.5, size: "31–44 MB", detail: "Telegram · INT4 ultra-compact offline", pareto: true },
-  { id: "small", name: "Whisper Small", lab: "OpenAI", speed: 8.0, quality: 8.5, size: "466 MB", detail: "OpenAI · 99 languages", pareto: false },
-  { id: "base", name: "Whisper Base", lab: "OpenAI", speed: 9.0, quality: 7.5, size: "142 MB", detail: "OpenAI · 99 languages", pareto: false },
+  { id: "parakeet-tdt-v3", name: "Parakeet v3", lab: "NVIDIA", speed: 9.7, quality: 9.2, size: "640 MB", detail: "NVIDIA · 25 languages · Top Sweet Spot", pareto: true, dx: -11, dy: -11, anchor: "end" },
+  { id: "parakeet-tdt-v2", name: "Parakeet v2 EN", lab: "NVIDIA", speed: 9.8, quality: 9.1, size: "631 MB", detail: "NVIDIA · English flagship", pareto: true, dx: -11, dy: 16, anchor: "end" },
+  { id: "large-v3-turbo-q5", name: "Whisper Turbo Q5", lab: "OpenAI", speed: 7.5, quality: 9.4, size: "547 MB", detail: "OpenAI · 99 languages", pareto: false, dx: 0, dy: 18, anchor: "middle" },
+  { id: "large-v3-turbo", name: "Whisper Turbo", lab: "OpenAI", speed: 7.0, quality: 9.5, size: "1.6 GB", detail: "OpenAI · 99 languages", pareto: true, dx: 0, dy: -14, anchor: "middle" },
+  { id: "large-v3-q5", name: "Whisper Large v3 Q5", lab: "OpenAI", speed: 5.5, quality: 9.6, size: "1.0 GB", detail: "OpenAI · 99 languages", pareto: true, dx: 10, dy: 17, anchor: "start" },
+  { id: "large-v3", name: "Whisper Large v3", lab: "OpenAI", speed: 5.0, quality: 9.7, size: "2.9 GB", detail: "OpenAI · Highest Whisper accuracy", pareto: true, dx: 10, dy: -13, anchor: "start" },
+  { id: "tinyasr-en-es-it-pt", name: "TinyASR ×38 Packs", lab: "Telegram", speed: 9.9, quality: 7.5, size: "31–44 MB", detail: "Telegram · INT4 ultra-compact offline", pareto: true, dx: -11, dy: -10, anchor: "end" },
+  { id: "small", name: "Whisper Small", lab: "OpenAI", speed: 8.0, quality: 8.5, size: "466 MB", detail: "OpenAI · 99 languages", pareto: false, dx: 10, dy: 4, anchor: "start" },
+  { id: "base", name: "Whisper Base", lab: "OpenAI", speed: 9.0, quality: 7.5, size: "142 MB", detail: "OpenAI · 99 languages", pareto: false, dx: -11, dy: 4, anchor: "end" },
 ];
 
 const TTS_MODELS = [
-  { id: "tts-elevenlabs-v3", name: "ElevenLabs Multilingual v3", lab: "Cartesia", speed: 7.8, quality: 9.1, size: "~320 ms", detail: "Speech Arena Ref", pareto: true },
-  { id: "tts-cartesia-sonic", name: "Cartesia Sonic 3.6", lab: "Cartesia", speed: 9.6, quality: 8.7, size: "~75 ms", detail: "Ultra-low TTFB voice synthesis", pareto: true },
-  { id: "tts-openai-gpt4o-tts", name: "OpenAI GPT-4o Mini TTS", lab: "OpenAI", speed: 8.2, quality: 8.6, size: "~210 ms", detail: "Steerable phrasing", pareto: false },
-  { id: "tts-minimax-speech", name: "MiniMax Speech-02 Turbo", lab: "MiniMax", speed: 8.4, quality: 8.4, size: "~190 ms", detail: "Multilingual cloning", pareto: false },
-  { id: "tts-kokoro-82m", name: "Kokoro 82M v1.0", lab: "Hexgrad · Kokoro", speed: 9.3, quality: 7.9, size: "~90 ms", detail: "Apache-2.0 open neural weights", pareto: true },
-  { id: "tts-system-local", name: "Typer On-Device System TTS", lab: "Typer Local", speed: 9.9, quality: 7.2, size: "<25 ms", detail: "macOS say · Windows SAPI5 · eSpeak", pareto: true },
+  { id: "tts-elevenlabs-v3", name: "ElevenLabs v3", lab: "Cartesia", speed: 7.8, quality: 9.1, size: "~320 ms", detail: "Speech Arena Ref", pareto: true, dx: 10, dy: -10, anchor: "start" },
+  { id: "tts-cartesia-sonic", name: "Cartesia Sonic 3.6", lab: "Cartesia", speed: 9.6, quality: 8.7, size: "~75 ms", detail: "Ultra-low TTFB voice synthesis", pareto: true, dx: -11, dy: -10, anchor: "end" },
+  { id: "tts-openai-gpt4o-tts", name: "OpenAI GPT-4o TTS", lab: "OpenAI", speed: 8.2, quality: 8.6, size: "~210 ms", detail: "Steerable phrasing", pareto: false, dx: -11, dy: -8, anchor: "end" },
+  { id: "tts-minimax-speech", name: "MiniMax Speech-02", lab: "MiniMax", speed: 8.4, quality: 8.4, size: "~190 ms", detail: "Multilingual cloning", pareto: false, dx: 10, dy: 14, anchor: "start" },
+  { id: "tts-kokoro-82m", name: "Kokoro 82M v1.0", lab: "Hexgrad · Kokoro", speed: 9.3, quality: 7.9, size: "~90 ms", detail: "Apache-2.0 open neural weights", pareto: true, dx: -11, dy: 4, anchor: "end" },
+  { id: "tts-system-local", name: "Typer System TTS", lab: "Typer Local", speed: 9.9, quality: 7.2, size: "<25 ms", detail: "macOS say · Windows SAPI5 · eSpeak", pareto: true, dx: -11, dy: -10, anchor: "end" },
 ];
 
 function scoreElo(speed, quality) {
@@ -193,10 +193,10 @@ function renderArena() {
   }
 
   const W = 720;
-  const H = 290;
+  const H = 316;
   const padL = 52;
   const padR = 32;
-  const padT = 26;
+  const padT = 32;
   const padB = 42;
   const minX = 4.6;
   const maxX = 10.2;
@@ -223,15 +223,12 @@ function renderArena() {
       const y = py(m.quality);
       const color = LAB_COLORS[m.lab] || "#22c55e";
       const r = m.pareto ? 8 : 6;
-      const dy = m.speed > 9.5 && m.quality < 8 ? -12 : m.quality > 9.35 ? -13 : 18;
-      const anchor = m.speed > 9.3 ? "end" : "start";
-      const dx = anchor === "end" ? -10 : 10;
       return `
         <g>
           <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${color}" fill-opacity="0.92" stroke="#050505" stroke-width="1.5">
             <title>${m.name} (${m.lab}) — Speed ${m.speed}/10 · Quality ${m.quality}/10 · Arena ${m.elo}</title>
           </circle>
-          <text x="${(x + dx).toFixed(1)}" y="${(y + dy * 0.35).toFixed(1)}" fill="#d4d7de" font-size="11" font-family="ui-monospace, monospace" text-anchor="${anchor}">${m.name}</text>
+          <text x="${(x + m.dx).toFixed(1)}" y="${(y + m.dy).toFixed(1)}" fill="#d4d7de" font-size="11" font-family="ui-monospace, monospace" text-anchor="${m.anchor}">${m.name}</text>
         </g>
       `;
     })
@@ -240,7 +237,7 @@ function renderArena() {
   stage.innerHTML = `
     <svg class="arena-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Speech model speed vs accuracy chart">
       <rect x="${sweetX.toFixed(1)}" y="${sweetY.toFixed(1)}" width="${sweetW.toFixed(1)}" height="${sweetH.toFixed(1)}" rx="8" fill="rgba(34,197,94,0.08)" stroke="rgba(34,197,94,0.3)" stroke-dasharray="4 4" />
-      <text x="${(sweetX + 10).toFixed(1)}" y="${(sweetY + 18).toFixed(1)}" fill="#22c55e" font-size="10.5" font-family="ui-monospace, monospace">Optimal Speed + Accuracy Zone</text>
+      <text x="${(sweetX + sweetW - 10).toFixed(1)}" y="${(sweetY + 17).toFixed(1)}" fill="#22c55e" font-size="10.5" font-family="ui-monospace, monospace" text-anchor="end">Optimal Speed + Accuracy Zone</text>
       ${[7, 8, 9, 10]
         .map(
           (y) => `
