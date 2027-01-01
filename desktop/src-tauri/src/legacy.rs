@@ -379,8 +379,6 @@ fn model_id(variant: &str) -> Option<&'static str> {
         "large-v3-turbo"
     } else if v.contains("small.en") {
         "small"
-    } else if v.contains("base.en") {
-        "base"
     } else if v.contains("base") {
         "base"
     } else if v.contains("tiny") {

@@ -102,10 +102,10 @@ pub fn open_main_window(app: &AppHandle, route: Option<&str>) {
     platform::sync_dock_icon_for_app(app, true, tray_visible);
     if let Some(window) = app.get_webview_window("main") {
         let restoring = webview::ensure(app, "main");
-        if let Some(route) = route {
-            if !restoring || !webview::queue_event("main", "navigate", &route) {
-                let _ = app.emit_to("main", "navigate", route);
-            }
+        if let Some(route) = route
+            && (!restoring || !webview::queue_event("main", "navigate", &route))
+        {
+            let _ = app.emit_to("main", "navigate", route);
         }
         let _ = window.show();
         let _ = window.unminimize();
