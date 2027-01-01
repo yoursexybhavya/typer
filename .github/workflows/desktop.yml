@@ -45,18 +45,7 @@ jobs:
         run: cargo fmt --check
       - name: Clippy (UI)
         working-directory: desktop/ui
-        shell: bash
-        run: |
-          set +e
-          CARGO_TERM_COLOR=never cargo clippy --locked --all-targets > /tmp/typer-ui-clippy.log 2>&1
-          status=$?
-          cat /tmp/typer-ui-clippy.log
-          if [ "$status" -ne 0 ]; then
-            grep -E '^(error|warning)(\[|:)|^ *-->|^ +[0-9]+ \|' /tmp/typer-ui-clippy.log | head -100 | while IFS= read -r line; do
-              echo "::error::$line"
-            done
-          fi
-          exit "$status"
+        run: cargo clippy --locked --all-targets
       - name: Tests (UI)
         working-directory: desktop/ui
         run: cargo test --locked
@@ -111,18 +100,7 @@ jobs:
         run: cargo fmt --check
       - name: Clippy (Core)
         working-directory: desktop/src-tauri
-        shell: bash
-        run: |
-          set +e
-          CARGO_TERM_COLOR=never cargo clippy --locked --all-targets > /tmp/typer-core-clippy.log 2>&1
-          status=$?
-          cat /tmp/typer-core-clippy.log
-          if [ "$status" -ne 0 ]; then
-            grep -E '^(error|warning)(\[|:)|^ *-->|^ +[0-9]+ \|' /tmp/typer-core-clippy.log | head -100 | while IFS= read -r line; do
-              echo "::error::$line"
-            done
-          fi
-          exit "$status"
+        run: cargo clippy --locked --all-targets
       - name: Tests (Core)
         working-directory: desktop/src-tauri
         run: cargo test --locked
