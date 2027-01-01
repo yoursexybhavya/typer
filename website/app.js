@@ -26,12 +26,12 @@ const STT_MODELS = [
 
 const TTS_MODELS = [
   { id: "tts-elevenlabs-v3", name: "ElevenLabs v4", lab: "Cartesia", speed: 7.4, quality: 9.7, size: "~280 ms", detail: "Speech Arena Ref", pareto: true, dx: 10, dy: -12, anchor: "start" },
-  { id: "tts-cartesia-sonic", name: "Cartesia Sonic 3.6", lab: "Cartesia", speed: 9.6, quality: 8.7, size: "~75 ms", detail: "Ultra-low TTFB voice synthesis", pareto: true, dx: -11, dy: -10, anchor: "end" },
-  { id: "tts-orpheus-3b", name: "Orpheus 3B", lab: "MiniMax", speed: 7.2, quality: 9.0, size: "3B Apache-2.0", detail: "Open-weight Llama TTS", pareto: false, dx: -11, dy: -4, anchor: "end" },
-  { id: "tts-chatterbox", name: "Chatterbox", lab: "OpenAI", speed: 8.1, quality: 8.8, size: "500M MIT", detail: "Zero-shot emotion TTS", pareto: false, dx: 10, dy: -12, anchor: "start" },
+  { id: "tts-cartesia-sonic", name: "Cartesia Sonic 3.6", lab: "Cartesia", speed: 9.6, quality: 8.7, size: "~75 ms", detail: "Ultra-low TTFB voice synthesis", pareto: true, dx: -11, dy: -12, anchor: "end" },
+  { id: "tts-orpheus-3b", name: "Orpheus 3B", lab: "MiniMax", speed: 7.2, quality: 9.0, size: "3B Apache-2.0", detail: "Open-weight Llama TTS", pareto: false, dx: -11, dy: -6, anchor: "end" },
+  { id: "tts-chatterbox", name: "Chatterbox", lab: "OpenAI", speed: 8.1, quality: 8.8, size: "500M MIT", detail: "Zero-shot emotion TTS", pareto: false, dx: -11, dy: -12, anchor: "end" },
   { id: "tts-openai-gpt4o-tts", name: "OpenAI GPT-4o TTS", lab: "OpenAI", speed: 8.2, quality: 8.6, size: "~210 ms", detail: "Steerable phrasing", pareto: false, dx: -11, dy: 14, anchor: "end" },
-  { id: "tts-kokoro-82m", name: "Kokoro 82M v1.0", lab: "Hexgrad · Kokoro", speed: 9.3, quality: 7.9, size: "~90 ms", detail: "Apache-2.0 open neural weights", pareto: false, dx: -11, dy: 4, anchor: "end" },
-  { id: "tts-piper-vits", name: "Piper VITS", lab: "Typer Local", speed: 9.6, quality: 7.6, size: "15–75 MB", detail: "MIT fast local ONNX voices", pareto: true, dx: -11, dy: -10, anchor: "end" },
+  { id: "tts-kokoro-82m", name: "Kokoro 82M v1.0", lab: "Hexgrad · Kokoro", speed: 9.3, quality: 7.9, size: "~90 ms", detail: "Apache-2.0 open neural weights", pareto: false, dx: -11, dy: -10, anchor: "end" },
+  { id: "tts-piper-vits", name: "Piper VITS", lab: "Typer Local", speed: 9.6, quality: 7.6, size: "15–75 MB", detail: "MIT fast local ONNX voices", pareto: true, dx: -11, dy: 12, anchor: "end" },
   { id: "tts-system-local", name: "Typer System TTS", lab: "Typer Local", speed: 9.9, quality: 7.2, size: "<25 ms", detail: "macOS say · Windows SAPI5 · eSpeak", pareto: true, dx: -11, dy: 14, anchor: "end" },
 ];
 
