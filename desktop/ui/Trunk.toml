@@ -1,0 +1,17 @@
+[build]
+target = "index.html"
+dist = "dist"
+no_sri = true
+
+[serve]
+port = 1420
+
+[[hooks]]
+stage = "pre_build"
+command = "sh"
+command_arguments = ["-c", "tailwindcss -i styles/globals.css -o styles/compiled.css"]
+
+[[hooks]]
+stage = "post_build"
+command = "sh"
+command_arguments = ["-c", "cp \"$TRUNK_STAGING_DIR/index.html\" \"$TRUNK_STAGING_DIR/pill.html\" && cp \"$TRUNK_STAGING_DIR/index.html\" \"$TRUNK_STAGING_DIR/tray.html\""]

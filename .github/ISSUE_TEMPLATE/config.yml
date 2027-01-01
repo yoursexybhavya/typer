@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Contributing & local setup
+    url: https://github.com/yoursexybhavya/typer/blob/main/desktop/README.md
+    about: Setting up, running and testing Typer on macOS, Windows or Linux.

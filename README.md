@@ -1,0 +1,62 @@
+<div align="center">
+
+<img src="desktop/src-tauri/icons/icon.png" width="112" alt="Typer icon">
+
+# Typer
+
+**Talk instead of type, in any app. 100% Rust, 100% local, free and open source.**
+
+[![Download for macOS](https://img.shields.io/badge/macOS-Download_.dmg-111111?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/yoursexybhavya/typer/releases/latest)
+[![Download for Windows](https://img.shields.io/badge/Windows-Download_.exe-111111?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/yoursexybhavya/typer/releases/latest)
+[![Download for Linux](https://img.shields.io/badge/Linux-Download-111111?style=for-the-badge&logo=linux&logoColor=white)](https://github.com/yoursexybhavya/typer/releases/latest)
+[![License: MIT](https://img.shields.io/badge/License-MIT-22C55E?style=for-the-badge)](LICENSE)
+
+</div>
+
+## What is Typer?
+
+Typer turns voice into text and text into speech directly on your computer — built end-to-end in **Rust** (`Tauri` + `Leptos WASM`). Hold a single key (`Fn` / `Command` on macOS, `Right Ctrl` / `Right Alt` / `Ctrl+Shift+Space` on Windows), speak, and Typer pastes polished text straight into whatever app you're using.
+
+No subscriptions, no cloud uploads, no telemetry, and full offline operation after downloading a model.
+
+---
+
+## Key Capabilities
+
+- **63 Local Speech-to-Text Models** across three engines with brand & family filtering:
+  - **NVIDIA Parakeet** (`2` models — ultra-fast Neural Engine / ONNX acceleration, top Arena speed-accuracy sweet spot)
+  - **OpenAI Whisper** (`23` models — Tiny through Large v3 Turbo, 99 languages)
+  - **Telegram TinyASR** (`38` ultra-lightweight INT4 multilingual models starting around ~30–40 MB)
+- **Built-in Offline Text-to-Speech Studio** (`macOS say`, Windows `System.Speech` SAPI, Linux `espeak-ng`) with voice switching, speed control, and `.wav` export.
+- **Arena AI–Style Comparison Graph** plotting speed vs. accuracy, Pareto frontier models, lab breakdowns, and download footprint across both Speech-to-Text and Text-to-Speech.
+- **Single-Key & Global Hotkeys on Both Mac & Windows**:
+  - **macOS:** `Fn`, `Command`, `Right Command`, `Left Command`, `Option`, `Control`, or custom combinations.
+  - **Windows:** `Right Ctrl`, `Left Ctrl`, `Right Alt`, `Left Alt`, `Ctrl`, `Ctrl+Shift+Space`, or any custom shortcut via native Win32 hook.
+- **Hardened Audio & Model Reliability:**
+  - Bounded `120s` standalone model loading with generation cancellation (`LoadCoordinator`) so hung loads never lock the UI.
+  - Automatic microphone disconnect & device hot-swap recovery (`StreamHealth`).
+  - Dynamic macOS Dock icon visibility sync, customizable onboarding model catalog, offline/local model folder import, and portable x86_64 AVX builds for older Windows/Linux CPUs.
+
+---
+
+## Download & Install
+
+Get the latest installer from **[GitHub Releases](https://github.com/yoursexybhavya/typer/releases/latest)**:
+
+| Platform | File | Notes |
+| --- | --- | --- |
+| **macOS** (Apple Silicon & Intel, macOS 13+) | `Typer_*.dmg` | Drag into Applications, then grant Microphone + Accessibility permissions. |
+| **Windows** (Windows 10 & 11 x64) | `Typer_*-setup.exe` or `.msi` | Run setup; if SmartScreen prompts for an unsigned binary, choose **More info → Run anyway**. |
+| **Linux** (Ubuntu, Fedora, AppImage) | `.deb`, `.rpm`, or `.AppImage` | Standard package install or `chmod +x Typer_*.AppImage`. |
+
+---
+
+## Repository Structure
+
+- `desktop/` — 100% Rust Tauri backend (`src-tauri/`) + Leptos CSR WASM frontend (`ui/`). See [desktop/README.md](desktop/README.md).
+- `website/` — Dark Swiss editorial download landing page deployed on Vercel.
+- `.github/workflows/desktop.yml` — Automated macOS, Windows, and Linux checks & installer builds.
+
+## License
+
+MIT — see [LICENSE](LICENSE).

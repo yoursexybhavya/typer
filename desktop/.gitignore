@@ -1,0 +1,6 @@
+ui/dist/
+ui/target/
+ui/styles/compiled.css
+src-tauri/target/
+node_modules/
+dist/

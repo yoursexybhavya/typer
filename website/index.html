@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Typer — 100% Local Voice Typing &amp; Speech Studio for macOS and Windows</title>
+    <meta
+      name="description"
+      content="Offline voice dictation and text-to-speech built in Rust. 63 local STT models (NVIDIA Parakeet, OpenAI Whisper, Telegram TinyASR), native Windows & macOS single-key shortcuts, zero cloud uploads."
+    />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="wrap topbar-inner">
+        <a href="#top" class="brand">
+          <img src="/favicon.svg" alt="Typer logo" class="brand-mark" />
+          <span>Typer</span>
+        </a>
+        <nav class="nav" aria-label="Primary navigation">
+          <a href="#download">Download</a>
+          <a href="#arena">Model Arena</a>
+          <a href="#platforms">Mac &amp; Windows</a>
+          <a href="#reliability">Architecture</a>
+          <a href="https://github.com/yoursexybhavya/typer" target="_blank" rel="noopener">GitHub</a>
+        </nav>
+        <div class="pill-version" id="version-badge">
+          <span class="dot-live" aria-hidden="true"></span>
+          <span>v2.0.0 · 100% Rust</span>
+        </div>
+      </div>
+    </header>
+
+    <main id="top">
+      <section class="hero">
+        <div class="wrap hero-grid">
+          <div>
+            <div class="pill-version">
+              <span class="dot-live" aria-hidden="true"></span>
+              <span>macOS Universal · Windows x64 · Linux</span>
+            </div>
+            <h1>Voice typing that stays on your machine.</h1>
+            <p class="lead">
+              Hold one key on MacBook or Windows, speak naturally, and paste clean punctuated text
+              into any app. Powered end-to-end by Rust, 63 offline speech-to-text models, and built-in
+              local text-to-speech.
+            </p>
+            <div class="cta-row" id="download">
+              <a
+                id="primary-download"
+                href="https://github.com/yoursexybhavya/typer/releases/latest"
+                class="btn btn-primary"
+                target="_blank"
+                rel="noopener"
+              >
+                <span id="primary-label">Download Typer</span>
+                <span id="primary-ext" class="btn-os-badge">.dmg / .exe</span>
+              </a>
+              <a
+                id="mac-download"
+                href="https://github.com/yoursexybhavya/typer/releases/latest"
+                class="btn"
+                target="_blank"
+                rel="noopener"
+              >
+                <span>macOS</span>
+                <span id="mac-meta" class="btn-os-badge">.dmg</span>
+              </a>
+              <a
+                id="win-download"
+                href="https://github.com/yoursexybhavya/typer/releases/latest"
+                class="btn"
+                target="_blank"
+                rel="noopener"
+              >
+                <span>Windows</span>
+                <span id="win-meta" class="btn-os-badge">.exe</span>
+              </a>
+            </div>
+            <p class="release-status" id="release-status">
+              Checking latest release artifacts on GitHub…
+            </p>
+          </div>
+
+          <aside class="spec-card" aria-label="Technical overview">
+            <h2>Desktop Build Specifications</h2>
+            <div class="spec-rows">
+              <div class="spec-row">
+                <span>Runtime Stack</span>
+                <span>Rust · Tauri · Leptos WASM</span>
+              </div>
+              <div class="spec-row">
+                <span>STT Engines (63 models)</span>
+                <span>Parakeet · Whisper · TinyASR</span>
+              </div>
+              <div class="spec-row">
+                <span>Offline TTS Studio</span>
+                <span>macOS say · Windows SAPI · eSpeak</span>
+              </div>
+              <div class="spec-row">
+                <span>MacBook Shortcuts</span>
+                <span>Fn · Command · Left / Right</span>
+              </div>
+              <div class="spec-row">
+                <span>Windows Shortcuts</span>
+                <span>Right Ctrl · Right Alt · Ctrl+Shift+Space</span>
+              </div>
+              <div class="spec-row">
+                <span>Network Policy</span>
+                <span>Model downloads only · 0 telemetry</span>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <section class="section" id="arena">
+        <div class="wrap">
+          <div class="section-head">
+            <div>
+              <h2>Speech Model Arena</h2>
+              <p>
+                Real speed vs. accuracy scores across all three bundled STT engines and Text-to-Speech
+                synthesis modes inside Typer.
+              </p>
+            </div>
+            <div class="controls">
+              <div class="seg" role="group" aria-label="Modality">
+                <button type="button" data-modality="stt" aria-pressed="true">Speech-to-Text</button>
+                <button type="button" data-modality="tts" aria-pressed="false">Text-to-Speech</button>
+              </div>
+              <div class="seg" role="group" aria-label="View mode">
+                <button type="button" data-view="pareto" aria-pressed="true">Pareto Frontier</button>
+                <button type="button" data-view="rankings" aria-pressed="false">Rankings</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="arena-panel">
+            <div class="legend" id="arena-legend"></div>
+            <div class="chart-wrap" id="arena-stage"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="platforms">
+        <div class="wrap">
+          <div class="section-head">
+            <div>
+              <h2>Built for MacBook and Windows</h2>
+              <p>
+                Native binaries compiled per platform with hardware acceleration and OS-specific
+                shortcut hooks.
+              </p>
+            </div>
+          </div>
+
+          <div class="cards-3">
+            <article class="card">
+              <span class="card-meta">macOS 13+ · Universal Apple Silicon + Intel</span>
+              <h3>MacBook Edition</h3>
+              <p>
+                Uses CoreML &amp; Metal acceleration for Whisper plus ONNX Neural Engine paths for
+                NVIDIA Parakeet and Telegram TinyASR.
+              </p>
+              <ol>
+                <li>Download and open the <span class="kbd">.dmg</span> installer and drag Typer to Applications.</li>
+                <li>Allow Microphone and Accessibility so <span class="kbd">Fn</span> or <span class="kbd">⌘</span> works globally.</li>
+              </ol>
+              <a
+                id="card-mac-link"
+                href="https://github.com/yoursexybhavya/typer/releases/latest"
+                class="btn"
+                target="_blank"
+                rel="noopener"
+              >
+                Download macOS (.dmg)
+              </a>
+            </article>
+
+            <article class="card">
+              <span class="card-meta">Windows 10 &amp; 11 · x86_64 AVX-safe</span>
+              <h3>Windows Edition</h3>
+              <p>
+                Includes a native Win32 keyboard hook for single-key shortcuts alongside portable
+                x86_64 AVX builds and silent SAPI5 TTS.
+              </p>
+              <ol>
+                <li>Run <span class="kbd">Typer-setup.exe</span> (or <span class="kbd">.msi</span>).</li>
+                <li>If SmartScreen warns about an unsigned binary, choose <strong>More info</strong> then <strong>Run anyway</strong>.</li>
+              </ol>
+              <a
+                id="card-win-link"
+                href="https://github.com/yoursexybhavya/typer/releases/latest"
+                class="btn"
+                target="_blank"
+                rel="noopener"
+              >
+                Download Windows (.exe)
+              </a>
+            </article>
+
+            <article class="card">
+              <span class="card-meta">Ubuntu · Fedora · AppImage</span>
+              <h3>Linux Edition</h3>
+              <p>
+                Wayland &amp; X11 paste fallback via <span class="kbd">wtype</span> /
+                <span class="kbd">ydotool</span>, global shortcuts, and <span class="kbd">espeak-ng</span> speech export.
+              </p>
+              <ol>
+                <li>Install the <span class="kbd">.deb</span> or <span class="kbd">.rpm</span> package, or run <span class="kbd">.AppImage</span>.</li>
+                <li>Pick a Parakeet, Whisper, or TinyASR model inside AI Models.</li>
+              </ol>
+              <a
+                id="card-linux-link"
+                href="https://github.com/yoursexybhavya/typer/releases/latest"
+                class="btn"
+                target="_blank"
+                rel="noopener"
+              >
+                View Linux Builds
+              </a>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="reliability">
+        <div class="wrap">
+          <div class="section-head">
+            <div>
+              <h2>Solved Upstream Issues Included</h2>
+              <p>
+                Every stability fix prepared across core engine loading, audio recovery, onboarding,
+                and CPU portability ships inside Typer.
+              </p>
+            </div>
+          </div>
+
+          <div class="fixes-grid">
+            <article class="fix-item">
+              <span class="fix-tag">Issue #158</span>
+              <h4>120s Bounded Model Loading</h4>
+              <p>
+                Standalone loader with generation tokens and condition-variable waiter sharing prevents
+                hung engine loads from freezing dictation.
+              </p>
+            </article>
+            <article class="fix-item">
+              <span class="fix-tag">Issue #157</span>
+              <h4>Microphone Disconnect Recovery</h4>
+              <p>
+                Detects stalled audio callbacks and Bluetooth / USB device swaps in 1.5s and seamlessly
+                appends resampled 16 kHz audio segments.
+              </p>
+            </article>
+            <article class="fix-item">
+              <span class="fix-tag">Issue #211</span>
+              <h4>Dynamic macOS Dock Policy</h4>
+              <p>
+                Hides the Dock icon cleanly when the window closes if the menu bar icon is visible,
+                and restores activation policy on reopen.
+              </p>
+            </article>
+            <article class="fix-item">
+              <span class="fix-tag">Issue #216</span>
+              <h4>Onboarding Model Selector</h4>
+              <p>
+                Pick any Parakeet, Whisper, or TinyASR model directly in onboarding with live byte
+                progress and cancellation.
+              </p>
+            </article>
+            <article class="fix-item">
+              <span class="fix-tag">Issue #192</span>
+              <h4>Local Model Import</h4>
+              <p>
+                Validate and import offline Whisper GGML binaries or Parakeet folders without hitting
+                Hugging Face at first launch.
+              </p>
+            </article>
+            <article class="fix-item">
+              <span class="fix-tag">Issue #201</span>
+              <h4>Portable x86_64 Windows/Linux Builds</h4>
+              <p>
+                Disables host-only AVX2 / AVX-512 flags in release binaries so older Windows and
+                Linux CPUs never crash on illegal instructions.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="wrap footer">
+      <span>Typer · Open source under MIT License · Built in Rust</span>
+      <span>
+        <a href="https://github.com/yoursexybhavya/typer" target="_blank" rel="noopener">Repository</a>
+        &nbsp;·&nbsp;
+        <a href="https://github.com/yoursexybhavya/typer/releases" target="_blank" rel="noopener">Releases</a>
+        &nbsp;·&nbsp;
+        <a href="https://github.com/yoursexybhavya/typer/actions" target="_blank" rel="noopener">Build Status</a>
+      </span>
+    </footer>
+
+    <script src="/app.js"></script>
+  </body>
+</html>
