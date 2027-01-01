@@ -154,7 +154,7 @@ pub fn list_voices() -> Result<Vec<TtsVoice>, String> {
             .output()
             .map_err(|e| format!("Couldn't list Windows voices: {e}"))?;
         let stdout = String::from_utf8_lossy(&out.stdout);
-        return Ok(stdout
+        Ok(stdout
             .lines()
             .filter_map(|line| {
                 let mut parts = line.splitn(3, '|');
@@ -171,7 +171,7 @@ pub fn list_voices() -> Result<Vec<TtsVoice>, String> {
                     sample: sample.to_string(),
                 })
             })
-            .collect());
+            .collect())
     }
     #[cfg(all(not(target_os = "macos"), not(target_os = "windows")))]
     {
@@ -254,7 +254,7 @@ pub fn export_audio(
         let voice_stmt = clean_voice
             .map(|v| format!("$s.SelectVoice('{}'); ", v.replace('\'', "''")))
             .unwrap_or_default();
-        let sapi_rate = ((rate.clamp(0.5, 2.0) - 1.0) * 6.0).round() as i32;
+        let sapi_rate = (((wpm as f64 / 180.0) - 1.0) * 6.0).round() as i32;
         let script = format!(
             "Add-Type -AssemblyName System.Speech; $s = New-Object System.Speech.Synthesis.SpeechSynthesizer; {voice_stmt}$s.Rate = {sapi_rate}; $s.SetOutputToWaveFile('{escaped_path}'); $s.Speak('{escaped_text}'); $s.Dispose()"
         );
@@ -266,7 +266,7 @@ pub fn export_audio(
         if !status.success() {
             return Err("Windows SpeechSynthesizer export failed".into());
         }
-        return Ok(target);
+        Ok(target)
     }
 
     #[cfg(all(not(target_os = "macos"), not(target_os = "windows")))]
