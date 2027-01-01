@@ -71,7 +71,7 @@ pub fn App() -> impl IntoView {
                             Route::Dictionary => view! { <DictionaryScreen /> }.into_any(),
                             Route::Statistics => view! { <StatisticsScreen /> }.into_any(),
                             Route::Models => view! { <ModelsScreen on_navigate=Callback::new(move |r| route.set(r)) /> }.into_any(),
-                            Route::Tts => view! { <TtsScreen /> }.into_any(),
+                            Route::Tts => view! { <TtsScreen on_navigate=Callback::new(move |r| route.set(r)) /> }.into_any(),
                             Route::Settings => view! { <SettingsScreen /> }.into_any(),
                         }}
                     </main>

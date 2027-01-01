@@ -13,6 +13,8 @@ pub enum BrandKind {
     Google,
     MiniMax,
     Kokoro,
+    Piper,
+    HuggingFace,
     AppleSystem,
 }
 
@@ -75,6 +77,18 @@ pub fn brand_meta(brand: BrandKind) -> (&'static str, &'static str, &'static str
             r##"<path d="M12 20.5s-7-4.35-7-9.7a4.3 4.3 0 0 1 7-3.35A4.3 4.3 0 0 1 19 10.8c0 5.35-7 9.7-7 9.7Z" fill="currentColor"/>"##,
             "text-[#EC4899]",
             "border-[#EC4899]/30 bg-[#EC4899]/12 text-[#EC4899]",
+        ),
+        BrandKind::Piper => (
+            "Rhasspy Piper",
+            r##"<path d="M5 17V7l7 5 7-5v10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="17" r="2" fill="currentColor"/>"##,
+            "text-[#22C55E]",
+            "border-[#22C55E]/30 bg-[#22C55E]/12 text-[#22C55E]",
+        ),
+        BrandKind::HuggingFace => (
+            "Open Weights",
+            r##"<circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9.2" cy="10.2" r="1.2" fill="currentColor"/><circle cx="14.8" cy="10.2" r="1.2" fill="currentColor"/><path d="M8.5 14.5c1 1.5 2.2 2.2 3.5 2.2s2.5-.7 3.5-2.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>"##,
+            "text-[#FACC15]",
+            "border-[#FACC15]/30 bg-[#FACC15]/12 text-[#FACC15]",
         ),
         BrandKind::AppleSystem => (
             "System Local",

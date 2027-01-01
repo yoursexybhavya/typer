@@ -1,5 +1,5 @@
 name: Set up Typer build
-description: Installs system libraries, the Rust toolchain (with wasm32 target), Trunk, Tailwind CLI, and caches for building desktop/.
+description: Installs system libraries, the Rust toolchain (with wasm32 target), prebuilt Trunk / wasm-bindgen-cli, Tailwind CSS CLI, and caches for building desktop/.
 
 runs:
   using: composite
@@ -24,21 +24,23 @@ runs:
         components: clippy, rustfmt
         targets: ${{ runner.os == 'macOS' && 'wasm32-unknown-unknown,x86_64-apple-darwin,aarch64-apple-darwin' || 'wasm32-unknown-unknown' }}
 
-    - name: Install Trunk and Tailwind CSS CLI
+    - name: Install Trunk and wasm-bindgen-cli
+      uses: taiki-e/install-action@v2
+      with:
+        tool: trunk,wasm-bindgen-cli@0.2.130
+
+    - name: Install Tailwind CSS CLI
       shell: bash
       run: |
-        cargo install --locked trunk
         if [ "${{ runner.os }}" = "macOS" ]; then
-          brew install tailwindcss wasm-bindgen-cli
+          brew install tailwindcss
         elif [ "${{ runner.os }}" = "Linux" ]; then
           curl -sSLO https://github.com/tailwindlabs/tailwindcss/releases/download/v4.3.5/tailwindcss-linux-x64
           chmod +x tailwindcss-linux-x64 && sudo mv tailwindcss-linux-x64 /usr/local/bin/tailwindcss
-          cargo install --locked wasm-bindgen-cli --version 0.2.130
         else
           mkdir -p "$HOME/.local/bin"
           curl -sSL -o "$HOME/.local/bin/tailwindcss.exe" https://github.com/tailwindlabs/tailwindcss/releases/download/v4.3.5/tailwindcss-windows-x64.exe
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
-          cargo install --locked wasm-bindgen-cli --version 0.2.130
         fi
 
     - uses: Swatinem/rust-cache@v2

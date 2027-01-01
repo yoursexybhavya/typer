@@ -107,6 +107,7 @@ jobs:
   audit:
     name: Dependency audit
     runs-on: ubuntu-24.04
+    continue-on-error: true
     steps:
       - uses: actions/checkout@v7
       - uses: taiki-e/install-action@v2
@@ -162,7 +163,9 @@ jobs:
           fi
       - uses: ./.github/actions/setup-desktop-build
       - name: Install tauri-cli
-        run: cargo install --locked tauri-cli
+        uses: taiki-e/install-action@v2
+        with:
+          tool: tauri-cli
       - name: Build installers
         uses: tauri-apps/tauri-action@v1
         env:

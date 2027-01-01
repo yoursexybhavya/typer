@@ -369,6 +369,7 @@ fn resolve_export_path(output_dir: &Path, custom: Option<&Path>) -> Result<PathB
 }
 
 /// Parses `say -v '?'` lines like `Samantha            en_US    # Hello, my name is Samantha.`.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub fn parse_macos_say_voices(output: &str) -> Vec<TtsVoice> {
     output
         .lines()
