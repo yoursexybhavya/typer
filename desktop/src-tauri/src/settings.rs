@@ -53,6 +53,8 @@ pub struct Settings {
     pub recording_mode: RecordingMode,
     /// Id from `models::CATALOG`, or empty when nothing is selected yet.
     pub selected_model: String,
+    /// Id from `models::TTS_CATALOG`.
+    pub selected_tts_model: String,
     /// Whisper language code, or "auto" to detect.
     pub language: String,
     /// Most recently chosen languages, newest first, at most five, never "auto".
@@ -70,7 +72,7 @@ pub struct Settings {
     pub has_completed_onboarding: bool,
     /// Set once SpeakType 1's data has been brought over, so it only happens once.
     pub has_imported_v1: bool,
-    /// Set once the app has sent a new user to AI Models, so it only happens once.
+    /// Set once the app has sent a new user to Speech Models, so it only happens once.
     pub has_shown_model_prompt: bool,
 }
 
@@ -81,6 +83,7 @@ impl Default for Settings {
             hotkey: crate::platform::DEFAULT_HOTKEY.to_string(),
             recording_mode: RecordingMode::Hold,
             selected_model: String::new(),
+            selected_tts_model: "tts-system-local".to_string(),
             language: "auto".to_string(),
             recent_languages: Vec::new(),
             input_device: String::new(),

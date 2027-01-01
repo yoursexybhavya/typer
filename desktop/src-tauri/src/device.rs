@@ -3,7 +3,7 @@
 use serde::Serialize;
 use sysinfo::{CpuRefreshKind, MemoryRefreshKind, RefreshKind, System};
 
-use crate::models::{CATALOG, ModelInfo};
+use crate::models::{CATALOG, ModelInfo, TTS_CATALOG, TtsModelInfo};
 
 #[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -122,6 +122,32 @@ pub fn recommend(device: &DeviceInfo, language: &str) -> Recommendation {
     }
 }
 
+/// Picks the speech synthesis model best suited to this computer's RAM and GPU.
+pub fn recommend_tts(device: &DeviceInfo) -> Recommendation {
+    let fits: Vec<&TtsModelInfo> = TTS_CATALOG
+        .iter()
+        .filter(|m| m.min_ram_gb <= device.ram_gb && (!m.requires_gpu || device.gpu))
+        .collect();
+    let best = fits
+        .into_iter()
+        .filter(|m| m.size_mb > 0)
+        .max_by(|a, b| {
+            (a.quality * 0.6 + a.speed * 0.4).total_cmp(&(b.quality * 0.6 + b.speed * 0.4))
+        })
+        .unwrap_or(&TTS_CATALOG[0]);
+    let reason = format!(
+        "Fits your {} GB RAM ({}) with {:.1}/10 speech quality and {} MB footprint.",
+        device.ram_gb,
+        if device.gpu { "GPU ready" } else { "CPU mode" },
+        best.quality,
+        best.size_mb
+    );
+    Recommendation {
+        model_id: best.id,
+        reason,
+    }
+}
+
 fn score(model: &ModelInfo, device: &DeviceInfo) -> f64 {
     const SPEED_WEIGHT: f64 = 0.45;
     const ACCURACY_WEIGHT: f64 = 0.55;
@@ -198,5 +224,18 @@ mod tests {
                 .unwrap()
                 .supports_language("ja")
         );
+    }
+
+    #[test]
+    fn recommend_tts_respects_ram_and_gpu() {
+        let low = recommend_tts(&device("Intel Celeron", 2, false));
+        let low_info = crate::models::find_tts(low.model_id).unwrap();
+        assert!(low_info.min_ram_gb <= 2);
+        assert!(!low_info.requires_gpu);
+
+        let high = recommend_tts(&device("Apple M4 Pro", 24, true));
+        let high_info = crate::models::find_tts(high.model_id).unwrap();
+        assert_eq!(high_info.engine, crate::models::TtsEngineKind::Kokoro);
+        assert!(high_info.min_ram_gb <= 24);
     }
 }

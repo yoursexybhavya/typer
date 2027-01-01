@@ -3,32 +3,35 @@ use std::collections::BTreeMap;
 use wasm_bindgen_futures::spawn_local;
 
 use crate::format::{
-    accuracy_tier, engine_label, format_languages, format_model_size, provider_name, speed_tier,
+    HardwareFit, RamTier, accuracy_tier, assess_hardware_fit, engine_label, format_languages,
+    format_model_size, provider_name, speed_tier,
 };
 use crate::icons::{BrandKind, BrandLogo, Icon, IconKind, ProviderBadge, ProviderLogo, brand_meta};
+use crate::screens::tts::TtsModelsSection;
 use crate::store::use_store;
 use crate::tauri::api;
-use crate::types::{Accelerator, EngineKind, ModelStatus, Route, TtsVoice};
+use crate::types::{Accelerator, EngineKind, ModelStatus, Route, TtsModelStatus};
 use crate::ui::{
     AccentBadge, Badge, Button, ButtonSize, ButtonVariant, Card, ConfirmDialog, IconButton, Page,
     PageHeader, ProgressBar, Spinner, Tone,
 };
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub enum ArenaModality {
+pub enum CompareModality {
     SpeechToText,
     TextToSpeech,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub enum ArenaView {
+pub enum CompareView {
+    LineCurve,
     Rankings,
     Pareto,
     Bars,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq)]
-pub enum ArenaGrouping {
+pub enum CompareGrouping {
     Models,
     Labs,
 }
@@ -42,8 +45,17 @@ pub enum EngineFilter {
     Downloaded,
 }
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum RamFilter {
+    All,
+    Fits,
+    Lite,
+    Standard,
+    Heavy,
+}
+
 #[derive(Clone, PartialEq)]
-pub struct ArenaEntry {
+pub struct BenchmarkEntry {
     pub id: String,
     pub name: String,
     pub short_name: String,
@@ -52,6 +64,7 @@ pub struct ArenaEntry {
     pub ci_half: u32,
     pub speed_score: f64,
     pub quality_score: f64,
+    pub min_ram_gb: u32,
     pub metric_label: String,
     pub detail: String,
     pub pareto: bool,
@@ -107,15 +120,15 @@ pub fn filter_models(
         .collect()
 }
 
-fn stt_arena_score(speed: f64, accuracy: f64) -> u32 {
-    // Weighted toward transcription quality (60%) + real-time throughput (40%), mapped to Elo-style scale.
-    (700.0 + (accuracy * 0.60 + speed * 0.40) * 80.0).round() as u32
+fn benchmark_score(speed: f64, quality: f64) -> u32 {
+    (700.0 + (quality * 0.60 + speed * 0.40) * 80.0).round() as u32
 }
 
-/// Maps all matching STT models (including all 38 Telegram TinyASR packs) into Arena entries
-/// so every model appears in Rankings/Bars and Pareto points jitter cleanly without overlapping labels.
-pub fn build_stt_arena_entries(models: &[ModelStatus], grouping: ArenaGrouping) -> Vec<ArenaEntry> {
-    let mut raw: Vec<ArenaEntry> = models
+pub fn build_stt_benchmark_entries(
+    models: &[ModelStatus],
+    grouping: CompareGrouping,
+) -> Vec<BenchmarkEntry> {
+    let mut raw: Vec<BenchmarkEntry> = models
         .iter()
         .map(|m| {
             let clean = m
@@ -128,19 +141,21 @@ pub fn build_stt_arena_entries(models: &[ModelStatus], grouping: ArenaGrouping) 
             } else {
                 m.download_mb
             });
-            ArenaEntry {
+            BenchmarkEntry {
                 id: m.id.clone(),
                 name: m.name.clone(),
                 short_name: clean,
                 brand: BrandKind::from(m.engine),
-                score: stt_arena_score(m.speed, m.accuracy),
+                score: benchmark_score(m.speed, m.accuracy),
                 ci_half: if m.downloaded { 8 } else { 12 },
                 speed_score: m.speed,
                 quality_score: m.accuracy,
+                min_ram_gb: m.min_ram_gb,
                 metric_label: sz,
                 detail: format!(
-                    "{} · {}",
+                    "{} · {} GB RAM · {}",
                     provider_name(m.engine),
+                    m.min_ram_gb,
                     format_languages(m.english_only, &m.languages)
                 ),
                 pareto: false,
@@ -152,247 +167,40 @@ pub fn build_stt_arena_entries(models: &[ModelStatus], grouping: ArenaGrouping) 
         })
         .collect();
 
-    if grouping == ArenaGrouping::Labs {
-        let mut best_by_lab: BTreeMap<&'static str, ArenaEntry> = BTreeMap::new();
-        for entry in raw {
-            let lab = brand_meta(entry.brand).0;
-            let replace = best_by_lab
-                .get(lab)
-                .is_none_or(|prev| entry.score > prev.score);
-            if replace {
-                let mut e = entry;
-                e.name = format!("{lab} ({})", e.name);
-                e.short_name = lab.to_string();
-                best_by_lab.insert(lab, e);
-            }
-        }
-        raw = best_by_lab.into_values().collect();
+    if grouping == CompareGrouping::Labs {
+        raw = group_by_lab(raw);
     }
-
-    finalize_arena_layout(raw)
+    finalize_plot_layout(raw)
 }
 
-#[derive(Clone)]
-pub struct TtsCatalogEntry {
-    pub id: &'static str,
-    pub name: &'static str,
-    pub short_name: &'static str,
-    pub brand: BrandKind,
-    pub elo: u32,
-    pub ci_half: u32,
-    pub speed_score: f64,
-    pub quality_score: f64,
-    pub latency_label: &'static str,
-    pub availability: &'static str,
-    pub detail: &'static str,
-}
-
-pub const TTS_BENCHMARKS: &[TtsCatalogEntry] = &[
-    TtsCatalogEntry {
-        id: "tts-elevenlabs-v4",
-        name: "ElevenLabs Eleven v4",
-        short_name: "Eleven v4",
-        brand: BrandKind::ElevenLabs,
-        elo: 1344,
-        ci_half: 11,
-        speed_score: 7.4,
-        quality_score: 9.7,
-        latency_label: "~280 ms",
-        availability: "Speech Arena Ref",
-        detail: "Top human preference for inflection & realism",
-    },
-    TtsCatalogEntry {
-        id: "tts-elevenlabs-turbo",
-        name: "ElevenLabs Flash / Turbo",
-        short_name: "Eleven Turbo",
-        brand: BrandKind::ElevenLabs,
-        elo: 1320,
-        ci_half: 12,
-        speed_score: 9.0,
-        quality_score: 9.3,
-        latency_label: "~110 ms",
-        availability: "Speech Arena Ref",
-        detail: "Low-latency streaming commercial voices",
-    },
-    TtsCatalogEntry {
-        id: "tts-gemini-flash",
-        name: "Google Gemini 3.8 Flash TTS",
-        short_name: "Gemini TTS",
-        brand: BrandKind::Google,
-        elo: 1310,
-        ci_half: 13,
-        speed_score: 8.6,
-        quality_score: 9.2,
-        latency_label: "~160 ms",
-        availability: "Speech Arena Ref",
-        detail: "Expressive conversational pacing & style control",
-    },
-    TtsCatalogEntry {
-        id: "tts-cartesia-sonic",
-        name: "Cartesia Sonic 3.6",
-        short_name: "Sonic 3.6",
-        brand: BrandKind::Cartesia,
-        elo: 1221,
-        ci_half: 12,
-        speed_score: 9.6,
-        quality_score: 8.7,
-        latency_label: "~75 ms",
-        availability: "Speech Arena Ref",
-        detail: "Ultra-low TTFB voice agent synthesis",
-    },
-    TtsCatalogEntry {
-        id: "tts-openai-gpt4o-tts",
-        name: "OpenAI GPT-4o Mini TTS",
-        short_name: "GPT-4o TTS",
-        brand: BrandKind::OpenAi,
-        elo: 1198,
-        ci_half: 14,
-        speed_score: 8.2,
-        quality_score: 8.6,
-        latency_label: "~210 ms",
-        availability: "Speech Arena Ref",
-        detail: "Steerable instructions with natural phrasing",
-    },
-    TtsCatalogEntry {
-        id: "tts-orpheus-3b",
-        name: "Canopy Orpheus 3B",
-        short_name: "Orpheus 3B",
-        brand: BrandKind::HuggingFace,
-        elo: 1192,
-        ci_half: 16,
-        speed_score: 7.2,
-        quality_score: 9.0,
-        latency_label: "~240 ms · 3B",
-        availability: "Open Weights Ref",
-        detail: "Apache-2.0 Llama-architecture expressive emotion tags",
-    },
-    TtsCatalogEntry {
-        id: "tts-sesame-csm",
-        name: "Sesame CSM-1B",
-        short_name: "Sesame CSM",
-        brand: BrandKind::HuggingFace,
-        elo: 1184,
-        ci_half: 15,
-        speed_score: 7.7,
-        quality_score: 8.9,
-        latency_label: "~180 ms · 1B",
-        availability: "Open Weights Ref",
-        detail: "Apache-2.0 conversational prosody speech model",
-    },
-    TtsCatalogEntry {
-        id: "tts-chatterbox",
-        name: "Resemble Chatterbox",
-        short_name: "Chatterbox",
-        brand: BrandKind::HuggingFace,
-        elo: 1179,
-        ci_half: 15,
-        speed_score: 8.1,
-        quality_score: 8.8,
-        latency_label: "~150 ms · 500M",
-        availability: "Open Weights Ref",
-        detail: "MIT open-source zero-shot expressive synthesis & exaggeration control",
-    },
-    TtsCatalogEntry {
-        id: "tts-minimax-speech",
-        name: "MiniMax Speech-02 Turbo",
-        short_name: "Speech-02",
-        brand: BrandKind::MiniMax,
-        elo: 1175,
-        ci_half: 15,
-        speed_score: 8.4,
-        quality_score: 8.4,
-        latency_label: "~190 ms",
-        availability: "Speech Arena Ref",
-        detail: "Multilingual expressiveness & cloning support",
-    },
-    TtsCatalogEntry {
-        id: "tts-f5-tts",
-        name: "SWivid F5-TTS",
-        short_name: "F5-TTS",
-        brand: BrandKind::HuggingFace,
-        elo: 1148,
-        ci_half: 17,
-        speed_score: 7.9,
-        quality_score: 8.5,
-        latency_label: "~210 ms · 335M",
-        availability: "Open Weights Ref",
-        detail: "MIT flow-matching diffusion TTS with reference voice cloning",
-    },
-    TtsCatalogEntry {
-        id: "tts-parler-mini",
-        name: "HuggingFace Parler-TTS Mini",
-        short_name: "Parler Mini",
-        brand: BrandKind::HuggingFace,
-        elo: 1095,
-        ci_half: 18,
-        speed_score: 7.5,
-        quality_score: 8.1,
-        latency_label: "~260 ms · 880M",
-        availability: "Open Weights Ref",
-        detail: "Apache-2.0 natural-language pitch, pace & speaker style prompts",
-    },
-    TtsCatalogEntry {
-        id: "tts-kokoro-82m",
-        name: "Kokoro 82M v1.0",
-        short_name: "Kokoro 82M",
-        brand: BrandKind::Kokoro,
-        elo: 1062,
-        ci_half: 14,
-        speed_score: 9.3,
-        quality_score: 7.9,
-        latency_label: "~90 ms · 82M",
-        availability: "Open Weights Ref",
-        detail: "High quality-per-parameter Apache-2.0 neural TTS",
-    },
-    TtsCatalogEntry {
-        id: "tts-piper-vits",
-        name: "Rhasspy Piper VITS",
-        short_name: "Piper VITS",
-        brand: BrandKind::Piper,
-        elo: 1038,
-        ci_half: 12,
-        speed_score: 9.6,
-        quality_score: 7.6,
-        latency_label: "~35 ms · 15–75 MB",
-        availability: "Open Weights Ref",
-        detail: "MIT fast local ONNX VITS voices across 30+ languages",
-    },
-    TtsCatalogEntry {
-        id: "tts-system-local",
-        name: "Typer On-Device System TTS",
-        short_name: "System Local",
-        brand: BrandKind::AppleSystem,
-        elo: 980,
-        ci_half: 10,
-        speed_score: 9.9,
-        quality_score: 7.2,
-        latency_label: "<25 ms · Built-in",
-        availability: "Built-in Offline",
-        detail: "macOS say (Siri/Enhanced) / Windows SAPI5 / Linux eSpeak-NG ready offline",
-    },
-];
-
-pub fn build_tts_arena_entries(grouping: ArenaGrouping, voice_count: usize) -> Vec<ArenaEntry> {
-    let mut raw: Vec<ArenaEntry> = TTS_BENCHMARKS
+pub fn build_tts_benchmark_entries(
+    models: &[TtsModelStatus],
+    grouping: CompareGrouping,
+) -> Vec<BenchmarkEntry> {
+    let mut raw: Vec<BenchmarkEntry> = models
         .iter()
         .map(|m| {
-            let is_local = m.brand == BrandKind::AppleSystem;
-            let detail = if is_local && voice_count > 0 {
-                format!("{voice_count} offline system voices ready in Text to Speech Studio")
+            let sz = if m.size_mb == 0 {
+                "Built-in".to_string()
             } else {
-                m.detail.to_string()
+                format_model_size(m.size_mb)
             };
-            ArenaEntry {
-                id: m.id.to_string(),
-                name: m.name.to_string(),
-                short_name: m.short_name.to_string(),
-                brand: m.brand,
-                score: m.elo,
-                ci_half: m.ci_half,
-                speed_score: m.speed_score,
-                quality_score: m.quality_score,
-                metric_label: m.latency_label.to_string(),
-                detail,
+            BenchmarkEntry {
+                id: m.id.clone(),
+                name: m.name.clone(),
+                short_name: m
+                    .name
+                    .replace("Piper ", "")
+                    .replace("English US — ", "")
+                    .replace("English UK — ", "UK "),
+                brand: BrandKind::from(m.engine),
+                score: benchmark_score(m.speed, m.quality),
+                ci_half: if m.downloaded { 8 } else { 13 },
+                speed_score: m.speed,
+                quality_score: m.quality,
+                min_ram_gb: m.min_ram_gb,
+                metric_label: sz,
+                detail: format!("{} · {} GB RAM", m.language, m.min_ram_gb),
                 pareto: false,
                 show_label: false,
                 x: 0.0,
@@ -402,23 +210,26 @@ pub fn build_tts_arena_entries(grouping: ArenaGrouping, voice_count: usize) -> V
         })
         .collect();
 
-    if grouping == ArenaGrouping::Labs {
-        let mut best_by_lab: BTreeMap<&'static str, ArenaEntry> = BTreeMap::new();
-        for entry in raw {
-            let lab = brand_meta(entry.brand).0;
-            if best_by_lab.get(lab).is_none_or(|p| entry.score > p.score) {
-                let mut e = entry;
-                e.short_name = lab.to_string();
-                best_by_lab.insert(lab, e);
-            }
-        }
-        raw = best_by_lab.into_values().collect();
+    if grouping == CompareGrouping::Labs {
+        raw = group_by_lab(raw);
     }
-
-    finalize_arena_layout(raw)
+    finalize_plot_layout(raw)
 }
 
-fn finalize_arena_layout(mut entries: Vec<ArenaEntry>) -> Vec<ArenaEntry> {
+fn group_by_lab(entries: Vec<BenchmarkEntry>) -> Vec<BenchmarkEntry> {
+    let mut best_by_lab: BTreeMap<&'static str, BenchmarkEntry> = BTreeMap::new();
+    for entry in entries {
+        let lab = brand_meta(entry.brand).0;
+        if best_by_lab.get(lab).is_none_or(|p| entry.score > p.score) {
+            let mut e = entry;
+            e.short_name = lab.to_string();
+            best_by_lab.insert(lab, e);
+        }
+    }
+    best_by_lab.into_values().collect()
+}
+
+fn finalize_plot_layout(mut entries: Vec<BenchmarkEntry>) -> Vec<BenchmarkEntry> {
     let inner_w = PLOT_W - PAD_L - PAD_R;
     let inner_h = PLOT_H - PAD_T - PAD_B;
 
@@ -435,7 +246,6 @@ fn finalize_arena_layout(mut entries: Vec<ArenaEntry>) -> Vec<ArenaEntry> {
 
         let sx = ((entry.speed_score - MIN_SPD) / (MAX_SPD - MIN_SPD)).clamp(0.0, 1.0);
         let sy = ((entry.quality_score - MIN_ACC) / (MAX_ACC - MIN_ACC)).clamp(0.0, 1.0);
-        // Micro-spread points that share exact score coordinates so every model stays clickable.
         let (jx, jy) = if k == 0 {
             (0.0, 0.0)
         } else {
@@ -456,8 +266,6 @@ fn finalize_arena_layout(mut entries: Vec<ArenaEntry>) -> Vec<ArenaEntry> {
 
     entries.sort_by(|a, b| b.score.cmp(&a.score).then(a.name.cmp(&b.name)));
 
-    // Keep at most one pill label per (brand, quantized coordinate) and stagger vertically
-    // so crowded clusters (such as 38 Telegram TinyASR packs) stay completely readable.
     let mut labeled_buckets: BTreeMap<(&'static str, u32, u32), bool> = BTreeMap::new();
     let mut placed: Vec<(f64, f64)> = Vec::new();
     for entry in &mut entries {
@@ -491,19 +299,11 @@ fn finalize_arena_layout(mut entries: Vec<ArenaEntry>) -> Vec<ArenaEntry> {
 #[component]
 pub fn ModelsScreen(#[prop(optional)] on_navigate: Option<Callback<Route>>) -> impl IntoView {
     let store = use_store();
-    let modality = RwSignal::new(ArenaModality::SpeechToText);
+    let modality = RwSignal::new(CompareModality::SpeechToText);
     let engine_filter = RwSignal::new(EngineFilter::All);
+    let ram_filter = RwSignal::new(RamFilter::All);
     let query = RwSignal::new(String::new());
     let highlighted_id = RwSignal::new(None::<String>);
-    let tts_voices = RwSignal::new(Vec::<TtsVoice>::new());
-
-    Effect::new(move |_| {
-        spawn_local(async move {
-            if let Ok(voices) = api::list_tts_voices().await {
-                tts_voices.set(voices);
-            }
-        });
-    });
 
     let jump_to = Callback::new(move |id: String| {
         highlighted_id.set(Some(id.clone()));
@@ -524,8 +324,23 @@ pub fn ModelsScreen(#[prop(optional)] on_navigate: Option<Callback<Route>>) -> i
     });
 
     let rec_id = Memo::new(move |_| store.device_report.get().map(|r| r.recommendation.model_id));
-    let filtered_models =
-        Memo::new(move |_| filter_models(&store.models.get(), engine_filter.get(), &query.get()));
+    let filtered_models = Memo::new(move |_| {
+        let base = filter_models(&store.models.get(), engine_filter.get(), &query.get());
+        let rf = ram_filter.get();
+        let dev = store.device_report.get().map(|r| r.device);
+        base.into_iter()
+            .filter(|m| match rf {
+                RamFilter::All => true,
+                RamFilter::Fits => matches!(
+                    assess_hardware_fit(dev.as_ref(), m.min_ram_gb, m.size_mb, false),
+                    HardwareFit::Compatible
+                ),
+                RamFilter::Lite => RamTier::from_ram(m.min_ram_gb) == RamTier::Lite,
+                RamFilter::Standard => RamTier::from_ram(m.min_ram_gb) == RamTier::Standard,
+                RamFilter::Heavy => RamTier::from_ram(m.min_ram_gb) == RamTier::Heavy,
+            })
+            .collect::<Vec<_>>()
+    });
     let installed_ids = Memo::new(move |_| {
         filtered_models
             .get()
@@ -568,8 +383,8 @@ pub fn ModelsScreen(#[prop(optional)] on_navigate: Option<Callback<Route>>) -> i
     view! {
         <Page>
             <PageHeader
-                title="AI Models"
-                description="Compare Speech-to-Text and Text-to-Speech engines in an Arena-style leaderboard and install local speech models."
+                title="Speech Models"
+                description="Compare Speech-to-Text and Text-to-Speech engines across speed, quality, and your device RAM & GPU fit."
                 actions=Box::new(move || view! {
                     {move || store.device_report.get().map(|rep| view! {
                         <span class="flex items-center gap-2 type-small text-ink-muted">
@@ -585,10 +400,10 @@ pub fn ModelsScreen(#[prop(optional)] on_navigate: Option<Callback<Route>>) -> i
                     <button
                         type="button"
                         role="tab"
-                        on:click=move |_| modality.set(ArenaModality::SpeechToText)
+                        on:click=move |_| modality.set(CompareModality::SpeechToText)
                         class=move || format!(
                             "inline-flex items-center gap-2 rounded-inner px-3.5 py-1.5 type-small font-medium transition-colors {}",
-                            if modality.get() == ArenaModality::SpeechToText {
+                            if modality.get() == CompareModality::SpeechToText {
                                 "bg-surface text-ink shadow-card"
                             } else {
                                 "text-ink-muted hover:text-ink"
@@ -604,10 +419,10 @@ pub fn ModelsScreen(#[prop(optional)] on_navigate: Option<Callback<Route>>) -> i
                     <button
                         type="button"
                         role="tab"
-                        on:click=move |_| modality.set(ArenaModality::TextToSpeech)
+                        on:click=move |_| modality.set(CompareModality::TextToSpeech)
                         class=move || format!(
                             "inline-flex items-center gap-2 rounded-inner px-3.5 py-1.5 type-small font-medium transition-colors {}",
-                            if modality.get() == ArenaModality::TextToSpeech {
+                            if modality.get() == CompareModality::TextToSpeech {
                                 "bg-surface text-ink shadow-card"
                             } else {
                                 "text-ink-muted hover:text-ink"
@@ -617,7 +432,7 @@ pub fn ModelsScreen(#[prop(optional)] on_navigate: Option<Callback<Route>>) -> i
                         <Icon kind=IconKind::AudioLines size=14 />
                         "Text-to-Speech"
                         <span class="rounded-full bg-surface-sunken px-1.5 py-0.5 type-caption tabular-nums text-ink-muted">
-                            {TTS_BENCHMARKS.len()}
+                            {move || store.tts_models.get().len()}
                         </span>
                     </button>
                 </div>
@@ -635,67 +450,17 @@ pub fn ModelsScreen(#[prop(optional)] on_navigate: Option<Callback<Route>>) -> i
             </div>
 
             <Show
-                when=move || modality.get() == ArenaModality::SpeechToText
+                when=move || modality.get() == CompareModality::SpeechToText
                 fallback=move || view! {
                     <div>
-                        <ArenaComparisonCard
-                            modality=ArenaModality::TextToSpeech
+                        <ComparisonCard
+                            modality=CompareModality::TextToSpeech
                             models=Signal::derive(Vec::new)
-                            tts_voice_count=Signal::derive(move || tts_voices.get().len())
-                            selected_id=Signal::derive(|| "tts-system-local".to_string())
+                            tts_models=store.tts_models.into()
+                            selected_id=Signal::derive(move || store.settings.get().map(|s| s.selected_tts_model).unwrap_or_default())
                             on_select=jump_to
                         />
-
-                        <section class="mb-8">
-                            <div class="mb-3 flex flex-wrap items-center justify-between gap-2 px-1">
-                                <div>
-                                    <h2 class="type-section">"Text-to-Speech Arena & Local System Voices"</h2>
-                                    <p class="mt-0.5 type-small text-ink-secondary">
-                                        {move || format!("Speech Arena Elo reference models + {} offline voices installed on your computer.", tts_voices.get().len())}
-                                    </p>
-                                </div>
-                                {on_navigate.map(|nav| view! {
-                                    <Button
-                                        variant=ButtonVariant::Accent
-                                        size=ButtonSize::Sm
-                                        icon=IconKind::AudioLines
-                                        on_click=Callback::new(move |_| nav.run(Route::Tts))
-                                    >
-                                        "Synthesize in TTS Studio"
-                                    </Button>
-                                })}
-                            </div>
-                            <Card padding="none" class="divide-y divide-line-subtle">
-                                {TTS_BENCHMARKS.iter().map(|entry| {
-                                    let is_local = entry.brand == BrandKind::AppleSystem;
-                                    view! {
-                                        <div id=format!("model-row-{}", entry.id) class="flex flex-wrap items-center justify-between gap-4 px-5 py-4">
-                                            <div class="flex min-w-0 items-start gap-3.5">
-                                                <BrandLogo brand=entry.brand tile=true size=16 />
-                                                <div class="min-w-0">
-                                                    <div class="flex flex-wrap items-center gap-2">
-                                                        <h3 class="type-label">{entry.name}</h3>
-                                                        {if is_local {
-                                                            view! { <Badge tone=Tone::Success icon=IconKind::Check>{entry.availability}</Badge> }.into_any()
-                                                        } else {
-                                                            view! { <Badge>{entry.availability}</Badge> }.into_any()
-                                                        }}
-                                                    </div>
-                                                    <p class="mt-0.5 type-small text-ink-secondary">{entry.detail}</p>
-                                                    <p class="mt-1 type-caption text-ink-muted">
-                                                        {format!("Arena Elo {} ± {} · Latency/Footprint {}", entry.elo, entry.ci_half, entry.latency_label)}
-                                                    </p>
-                                                </div>
-                                            </div>
-                                            <div class="flex items-center gap-6">
-                                                <Meter score=entry.speed_score tier=speed_tier(entry.speed_score) />
-                                                <Meter score=entry.quality_score tier=accuracy_tier(entry.quality_score) />
-                                            </div>
-                                        </div>
-                                    }
-                                }).collect_view()}
-                            </Card>
-                        </section>
+                        <TtsModelsSection highlighted=highlighted_id />
                     </div>
                 }
             >
@@ -722,7 +487,7 @@ pub fn ModelsScreen(#[prop(optional)] on_navigate: Option<Callback<Route>>) -> i
                         })
                     }}
 
-                    <div class="mb-5 flex flex-wrap items-center justify-between gap-3">
+                    <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
                         <div class="flex flex-wrap items-center gap-1.5" role="tablist">
                             {tabs.into_iter().map(|(tab, icon_eng, lbl)| {
                                 let tab_count = move || {
@@ -770,10 +535,40 @@ pub fn ModelsScreen(#[prop(optional)] on_navigate: Option<Callback<Route>>) -> i
                         </div>
                     </div>
 
-                    <ArenaComparisonCard
-                        modality=ArenaModality::SpeechToText
+                    <div class="mb-5 flex flex-wrap items-center gap-1.5">
+                        {[
+                            (RamFilter::All, "All RAM Tiers"),
+                            (RamFilter::Fits, "Fits Device"),
+                            (RamFilter::Lite, "Lite · ≤2 GB RAM"),
+                            (RamFilter::Standard, "Standard · 4–6 GB RAM"),
+                            (RamFilter::Heavy, "Heavy · 8+ GB RAM"),
+                        ]
+                        .into_iter()
+                        .map(|(rf, lbl)| {
+                            view! {
+                                <button
+                                    type="button"
+                                    on:click=move |_| ram_filter.set(rf)
+                                    class=move || format!(
+                                        "rounded-full border px-2.5 py-1 type-caption font-medium transition-colors {}",
+                                        if ram_filter.get() == rf {
+                                            "border-accent bg-accent-soft text-accent-ink"
+                                        } else {
+                                            "border-line bg-surface-sunken text-ink-secondary hover:text-ink"
+                                        }
+                                    )
+                                >
+                                    {lbl}
+                                </button>
+                            }
+                        })
+                        .collect_view()}
+                    </div>
+
+                    <ComparisonCard
+                        modality=CompareModality::SpeechToText
                         models=filtered_models.into()
-                        tts_voice_count=Signal::derive(move || tts_voices.get().len())
+                        tts_models=Signal::derive(Vec::new)
                         selected_id=Signal::derive(move || store.settings.get().map(|s| s.selected_model).unwrap_or_default())
                         on_select=jump_to
                     />
@@ -807,7 +602,7 @@ pub fn ModelsScreen(#[prop(optional)] on_navigate: Option<Callback<Route>>) -> i
                         <section class="mb-8">
                             <div class="mb-3 px-1">
                                 <h2 class="type-section">"Available to download"</h2>
-                                <p class="mt-0.5 type-small text-ink-secondary">"Larger models are more accurate. Smaller ones are faster."</p>
+                                <p class="mt-0.5 type-small text-ink-secondary">"Separated by speed, accuracy, and detected device RAM & GPU fit."</p>
                             </div>
                             <Card padding="none">
                                 <div class="hidden border-b border-line-subtle px-5 py-2.5 type-caption text-ink-muted @min-[760px]:grid @min-[760px]:grid-cols-[minmax(0,1fr)_112px_112px_64px_148px] items-center gap-x-6">
@@ -843,33 +638,34 @@ pub fn ModelsScreen(#[prop(optional)] on_navigate: Option<Callback<Route>>) -> i
 }
 
 #[component]
-fn ArenaComparisonCard(
-    modality: ArenaModality,
+fn ComparisonCard(
+    modality: CompareModality,
     models: Signal<Vec<ModelStatus>>,
-    tts_voice_count: Signal<usize>,
+    tts_models: Signal<Vec<TtsModelStatus>>,
     selected_id: Signal<String>,
     on_select: Callback<String>,
 ) -> impl IntoView {
-    let view_mode = RwSignal::new(ArenaView::Rankings);
-    let grouping = RwSignal::new(ArenaGrouping::Models);
+    let store = use_store();
+    let view_mode = RwSignal::new(CompareView::LineCurve);
+    let grouping = RwSignal::new(CompareGrouping::Models);
     let hovered_id = RwSignal::new(None::<String>);
 
-    let title = if modality == ArenaModality::SpeechToText {
-        "Speech-to-Text Arena"
+    let title = if modality == CompareModality::SpeechToText {
+        "Speech-to-Text Performance & Scaling"
     } else {
-        "Text-to-Speech Arena"
+        "Text-to-Speech Performance & Hardware Fit"
     };
-    let pillar_tag = if modality == ArenaModality::SpeechToText {
-        "STT · LOCAL ENGINES (NVIDIA · OPENAI · TELEGRAM)"
+    let pillar_tag = if modality == CompareModality::SpeechToText {
+        "STT LOCAL ENGINES · NVIDIA · OPENAI · TELEGRAM"
     } else {
-        "TTS · SPEECH ARENA + LOCAL VOICES"
+        "TTS LOCAL MODELS · PIPER VITS · KOKORO ONNX · SYSTEM"
     };
 
     let entries_memo = Memo::new(move |_| {
         let grp = grouping.get();
         match modality {
-            ArenaModality::SpeechToText => build_stt_arena_entries(&models.get(), grp),
-            ArenaModality::TextToSpeech => build_tts_arena_entries(grp, tts_voice_count.get()),
+            CompareModality::SpeechToText => build_stt_benchmark_entries(&models.get(), grp),
+            CompareModality::TextToSpeech => build_tts_benchmark_entries(&tts_models.get(), grp),
         }
     });
 
@@ -885,8 +681,15 @@ fn ArenaComparisonCard(
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2">
-                    <div class="inline-flex rounded-control border border-line bg-surface-sunken p-0.5">
-                        {[(ArenaView::Rankings, "Rankings"), (ArenaView::Pareto, "Pareto Frontier"), (ArenaView::Bars, "Metric Bars")].into_iter().map(|(v, lbl)| {
+                    <div class="inline-flex flex-wrap rounded-control border border-line bg-surface-sunken p-0.5">
+                        {[
+                            (CompareView::LineCurve, "Line Graph"),
+                            (CompareView::Rankings, "Leaderboard"),
+                            (CompareView::Pareto, "Pareto Scatter"),
+                            (CompareView::Bars, "RAM & Fit"),
+                        ]
+                        .into_iter()
+                        .map(|(v, lbl)| {
                             view! {
                                 <button
                                     type="button"
@@ -899,11 +702,12 @@ fn ArenaComparisonCard(
                                     {lbl}
                                 </button>
                             }
-                        }).collect_view()}
+                        })
+                        .collect_view()}
                     </div>
 
                     <div class="inline-flex rounded-control border border-line bg-surface-sunken p-0.5">
-                        {[(ArenaGrouping::Models, "Models"), (ArenaGrouping::Labs, "Labs")].into_iter().map(|(g, lbl)| {
+                        {[(CompareGrouping::Models, "Models"), (CompareGrouping::Labs, "Engines")].into_iter().map(|(g, lbl)| {
                             view! {
                                 <button
                                     type="button"
@@ -932,9 +736,9 @@ fn ArenaComparisonCard(
                 }
 
                 let frontier_leader = entries.first().cloned();
-                let daily_driver = entries
+                let balanced_pick = entries
                     .iter()
-                    .find(|e| e.brand == BrandKind::OpenAi || e.brand == BrandKind::Cartesia)
+                    .find(|e| e.brand == BrandKind::OpenAi || e.brand == BrandKind::Kokoro)
                     .or_else(|| entries.get(1))
                     .cloned();
                 let efficient = entries
@@ -943,9 +747,9 @@ fn ArenaComparisonCard(
                     .cloned();
 
                 let callouts = [
-                    ("FRONTIER", frontier_leader),
-                    ("DAILY DRIVER", daily_driver),
-                    ("EFFICIENT", efficient),
+                    ("TOP SCORE", frontier_leader),
+                    ("BALANCED", balanced_pick),
+                    ("FASTEST", efficient),
                 ];
 
                 let active_view = view_mode.get();
@@ -954,7 +758,7 @@ fn ArenaComparisonCard(
                 let x_for = move |s: f64| PAD_L + ((s - MIN_SPD) / (MAX_SPD - MIN_SPD)) * inner_w;
                 let y_for = move |a: f64| PAD_T + (1.0 - (a - MIN_ACC) / (MAX_ACC - MIN_ACC)) * inner_h;
 
-                let mut frontier_entries: Vec<ArenaEntry> =
+                let mut frontier_entries: Vec<BenchmarkEntry> =
                     entries.iter().filter(|e| e.pareto).cloned().collect();
                 frontier_entries.sort_by(|a, b| a.x.total_cmp(&b.x));
                 let step_path = if frontier_entries.is_empty() {
@@ -966,7 +770,7 @@ fn ArenaComparisonCard(
                     }
                     d
                 };
-                let mut frontier_ranked: Vec<ArenaEntry> =
+                let mut frontier_ranked: Vec<BenchmarkEntry> =
                     entries.iter().filter(|e| e.show_label).cloned().collect();
                 frontier_ranked.sort_by_key(|a| std::cmp::Reverse(a.score));
 
@@ -974,16 +778,40 @@ fn ArenaComparisonCard(
                 let score_min = entries.iter().map(|e| e.score).min().unwrap_or(900).saturating_sub(80);
                 let score_max = entries.iter().map(|e| e.score).max().unwrap_or(1500) + 40;
                 let score_span = (score_max - score_min).max(1) as f64;
-                let bar_color = if modality == ArenaModality::SpeechToText {
+                let bar_color = if modality == CompareModality::SpeechToText {
                     "bg-[#4ADE80]"
                 } else {
                     "bg-[#38BDF8]"
                 };
-                let line_color = if modality == ArenaModality::SpeechToText {
+                let line_color = if modality == CompareModality::SpeechToText {
                     "#4ADE80"
                 } else {
                     "#38BDF8"
                 };
+
+                // Build multi-series scaling curves per brand sorted by speed_score ascending.
+                let mut brand_curves: BTreeMap<&'static str, (BrandKind, String, Vec<BenchmarkEntry>)> = BTreeMap::new();
+                for e in &entries {
+                    let lab = brand_meta(e.brand).0;
+                    brand_curves
+                        .entry(lab)
+                        .or_insert_with(|| (e.brand, String::new(), Vec::new()))
+                        .2
+                        .push(e.clone());
+                }
+                for (brand, color, pts) in brand_curves.values_mut() {
+                    pts.sort_by(|a, b| a.speed_score.total_cmp(&b.speed_score));
+                    *color = match brand {
+                        BrandKind::Nvidia => "#76B900".into(),
+                        BrandKind::OpenAi => "#E5E7EB".into(),
+                        BrandKind::TinyAsr => "#26A5E4".into(),
+                        BrandKind::Piper => "#22C55E".into(),
+                        BrandKind::Kokoro => "#EC4899".into(),
+                        BrandKind::AppleSystem => "#38BDF8".into(),
+                    };
+                }
+
+                let device_ram = store.device_report.get().map(|r| r.device.ram_gb).unwrap_or(16).max(1);
 
                 view! {
                     <div>
@@ -1012,7 +840,141 @@ fn ArenaComparisonCard(
                         </div>
 
                         {match active_view {
-                            ArenaView::Rankings => {
+                            CompareView::LineCurve => {
+                                let curves: Vec<_> = brand_curves.into_iter().collect();
+                                let curve_entries = entries.clone();
+                                view! {
+                                    <div>
+                                        <div class="mb-3 flex flex-wrap items-center gap-4">
+                                            {curves.iter().map(|(lab, (_, clr, _))| view! {
+                                                <span class="inline-flex items-center gap-2 type-caption text-ink-secondary">
+                                                    <span class="h-2.5 w-2.5 rounded-full" style=format!("background:{clr}") />
+                                                    {*lab}
+                                                </span>
+                                            }).collect_view()}
+                                        </div>
+                                        <div class="rounded-control border border-line-subtle bg-surface-sunken p-3">
+                                            <svg viewBox=format!("0 0 {PLOT_W} {PLOT_H}") class="h-auto w-full select-none overflow-visible">
+                                                {[6, 7, 8, 9, 10].into_iter().map(|acc| {
+                                                    let y = y_for(acc as f64);
+                                                    view! {
+                                                        <g>
+                                                            <line x1=PAD_L y1=y x2=PLOT_W - PAD_R y2=y stroke="var(--line-subtle)" stroke-width="1" />
+                                                            <text x=PAD_L - 8.0 y=y + 3.0 text-anchor="end" font-size="10" fill="var(--ink-muted)">{acc}</text>
+                                                        </g>
+                                                    }
+                                                }).collect_view()}
+                                                {[5, 6, 7, 8, 9, 10].into_iter().map(|spd| {
+                                                    let x = x_for(spd as f64);
+                                                    view! {
+                                                        <g>
+                                                            <line x1=x y1=PAD_T x2=x y2=PLOT_H - PAD_B stroke="var(--line-subtle)" stroke-width="1" />
+                                                            <text x=x y=PLOT_H - PAD_B + 16.0 text-anchor="middle" font-size="10" fill="var(--ink-muted)">{spd}</text>
+                                                        </g>
+                                                    }
+                                                }).collect_view()}
+                                                <text x=PAD_L + inner_w / 2.0 y=PLOT_H - 5.0 text-anchor="middle" font-size="10" fill="var(--ink-muted)">
+                                                    "Throughput Speed Score (→ faster)"
+                                                </text>
+                                                <text
+                                                    x="13"
+                                                    y=PAD_T + inner_h / 2.0
+                                                    text-anchor="middle"
+                                                    font-size="10"
+                                                    fill="var(--ink-muted)"
+                                                    transform=format!("rotate(-90 13 {})", PAD_T + inner_h / 2.0)
+                                                >
+                                                    "Quality / Accuracy"
+                                                </text>
+
+                                                {curves.into_iter().map(|(_, (_, clr, pts))| {
+                                                    let d = pts
+                                                        .iter()
+                                                        .enumerate()
+                                                        .map(|(i, p)| format!("{} {:.1} {:.1}", if i == 0 { "M" } else { "L" }, p.x, p.y))
+                                                        .collect::<Vec<_>>()
+                                                        .join(" ");
+                                                    let area_d = if pts.len() >= 2 {
+                                                        let first = &pts[0];
+                                                        let last = &pts[pts.len() - 1];
+                                                        let base_y = PLOT_H - PAD_B;
+                                                        format!("{d} L {:.1} {:.1} L {:.1} {:.1} Z", last.x, base_y, first.x, base_y)
+                                                    } else {
+                                                        String::new()
+                                                    };
+                                                    view! {
+                                                        <g>
+                                                            {(!area_d.is_empty()).then(|| view! {
+                                                                <path d=area_d fill=clr.clone() fill-opacity="0.08" />
+                                                            })}
+                                                            {(pts.len() >= 2).then(|| view! {
+                                                                <path d=d fill="none" stroke=clr.clone() stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" />
+                                                            })}
+                                                        </g>
+                                                    }
+                                                }).collect_view()}
+
+                                                {curve_entries.into_iter().map(|e| {
+                                                    let id_enter = e.id.clone();
+                                                    let id_leave = e.id.clone();
+                                                    let id_click = e.id.clone();
+                                                    let id_hov = e.id.clone();
+                                                    let clr = match e.brand {
+                                                        BrandKind::Nvidia => "#76B900",
+                                                        BrandKind::OpenAi => "#E5E7EB",
+                                                        BrandKind::TinyAsr => "#26A5E4",
+                                                        BrandKind::Piper => "#22C55E",
+                                                        BrandKind::Kokoro => "#EC4899",
+                                                        BrandKind::AppleSystem => "#38BDF8",
+                                                    };
+                                                    let is_hovered = Signal::derive(move || hovered_id.get().as_deref() == Some(id_hov.as_str()));
+                                                    view! {
+                                                        <g
+                                                            class="cursor-pointer"
+                                                            on:mouseenter=move |_| hovered_id.set(Some(id_enter.clone()))
+                                                            on:mouseleave=move |_| hovered_id.update(|cur| {
+                                                                if cur.as_deref() == Some(id_leave.as_str()) {
+                                                                    *cur = None;
+                                                                }
+                                                            })
+                                                            on:click=move |_| on_select.run(id_click.clone())
+                                                        >
+                                                            <circle
+                                                                cx=e.x
+                                                                cy=e.y
+                                                                r=move || if is_hovered.get() { "7" } else { "4.8" }
+                                                                fill=clr
+                                                                stroke="var(--surface)"
+                                                                stroke-width="1.5"
+                                                            />
+                                                        </g>
+                                                    }
+                                                }).collect_view()}
+                                            </svg>
+
+                                            {move || {
+                                                let hid = hovered_id.get()?;
+                                                let item = entries_for_tip.iter().find(|e| e.id == hid)?;
+                                                Some(view! {
+                                                    <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 rounded-control border border-line bg-surface px-3.5 py-2">
+                                                        <div class="flex items-center gap-2">
+                                                            <BrandLogo brand=item.brand size=15 />
+                                                            <span class="type-small font-medium">{item.name.clone()}</span>
+                                                        </div>
+                                                        <span class="type-caption tabular-nums text-ink-secondary">
+                                                            {format!("Score {} ± {} · Speed {:.1} · Quality {:.1} · {}", item.score, item.ci_half, item.speed_score, item.quality_score, item.metric_label)}
+                                                        </span>
+                                                    </div>
+                                                })
+                                            }}
+                                        </div>
+                                        <p class="mt-2 type-caption text-ink-muted">
+                                            "Multi-engine performance trajectory curves showing quality scaling vs throughput speed. Hover or click any node to jump to the model."
+                                        </p>
+                                    </div>
+                                }.into_any()
+                            }
+                            CompareView::Rankings => {
                                 let bar_entries = entries.clone();
                                 view! {
                                     <div>
@@ -1059,16 +1021,12 @@ fn ArenaComparisonCard(
                                             </div>
                                         </div>
                                         <p class="mt-2 type-caption text-ink-muted">
-                                            {if modality == ArenaModality::SpeechToText {
-                                                "All matching NVIDIA Parakeet, OpenAI Whisper, and Telegram TinyASR models ranked by Speed × Accuracy (scroll horizontally or click any bar to jump)."
-                                            } else {
-                                                "Text-to-Speech Elo ratings combine Artificial Analysis Speech Arena benchmarks with Typer's built-in offline voices."
-                                            }}
+                                            "Ranked by composite Speed × Accuracy score with 95% variance whiskers."
                                         </p>
                                     </div>
                                 }.into_any()
                             }
-                            ArenaView::Pareto => {
+                            CompareView::Pareto => {
                                 let pareto_entries = entries.clone();
                                 let sel_clone = selected_id.get();
                                 view! {
@@ -1104,7 +1062,7 @@ fn ArenaComparisonCard(
                                                     fill="var(--ink-muted)"
                                                     transform=format!("rotate(-90 13 {})", PAD_T + inner_h / 2.0)
                                                 >
-                                                    {if modality == ArenaModality::SpeechToText { "Accuracy" } else { "Quality / Elo" }}
+                                                    "Accuracy / Quality"
                                                 </text>
 
                                                 {(!step_path.is_empty()).then(|| view! {
@@ -1213,7 +1171,7 @@ fn ArenaComparisonCard(
 
                                         <div class="flex flex-col rounded-control border border-line-subtle bg-surface-sunken p-4">
                                             <div class="mb-3 flex items-center justify-between">
-                                                <span class="type-label">"On the frontier"</span>
+                                                <span class="type-label">"Pareto Frontier"</span>
                                                 <span class="type-caption text-ink-muted">"Score · Footprint"</span>
                                             </div>
                                             <div class="divide-y divide-line-subtle">
@@ -1241,17 +1199,19 @@ fn ArenaComparisonCard(
                                     </div>
                                 }.into_any()
                             }
-                            ArenaView::Bars => {
+                            CompareView::Bars => {
                                 let bar_list = entries;
                                 view! {
                                     <div class="max-h-[420px] space-y-2 overflow-y-auto pr-1">
                                         {bar_list.into_iter().map(|e| {
                                             let id = e.id.clone();
+                                            let ram_pct = ((e.min_ram_gb as f64 / device_ram as f64) * 100.0).clamp(6.0, 100.0);
+                                            let over_ram = e.min_ram_gb > device_ram;
                                             view! {
                                                 <button
                                                     type="button"
                                                     on:click=move |_| on_select.run(id.clone())
-                                                    class="grid w-full grid-cols-[minmax(150px,1.25fr)_1fr_1fr_84px] items-center gap-3 rounded-control px-2.5 py-1.5 text-left transition-colors hover:bg-hover"
+                                                    class="grid w-full grid-cols-[minmax(150px,1.25fr)_1fr_1fr_92px] items-center gap-3 rounded-control px-2.5 py-1.5 text-left transition-colors hover:bg-hover"
                                                 >
                                                     <div class="flex min-w-0 items-center gap-2">
                                                         <BrandLogo brand=e.brand size=14 />
@@ -1265,9 +1225,12 @@ fn ArenaComparisonCard(
                                                     </div>
                                                     <div class="flex items-center gap-2">
                                                         <div class="h-2 flex-1 overflow-hidden rounded-full bg-hover">
-                                                            <div class="h-full rounded-full bg-ink" style=format!("width:{}%", e.quality_score * 10.0) />
+                                                            <div
+                                                                class=format!("h-full rounded-full {}", if over_ram { "bg-danger" } else { "bg-ink" })
+                                                                style=format!("width:{ram_pct:.1}%")
+                                                            />
                                                         </div>
-                                                        <span class="w-7 text-right type-caption tabular-nums text-ink-muted">{format!("{:.1}", e.quality_score)}</span>
+                                                        <span class="w-12 text-right type-caption tabular-nums text-ink-muted">{format!("{} GB", e.min_ram_gb)}</span>
                                                     </div>
                                                     <span class="text-right type-caption tabular-nums text-ink-secondary">{e.metric_label}</span>
                                                 </button>
@@ -1313,6 +1276,8 @@ fn ModelRow(
         <Show when=move || live_model.get().is_some()>
             {move || {
                 let model = live_model.get()?;
+                let dev = store.device_report.get().map(|r| r.device);
+                let fit = assess_hardware_fit(dev.as_ref(), model.min_ram_gb, model.size_mb, false);
                 let speed_str = speed_tier(model.speed);
                 let acc_str = accuracy_tier(model.accuracy);
                 let langs_str = format_languages(model.english_only, &model.languages);
@@ -1326,6 +1291,7 @@ fn ModelRow(
                 let is_dl = model.downloaded;
                 let is_downloading = model.downloading;
                 let recommended = rec_id.get().as_deref() == Some(model.id.as_str());
+                let ram_badge = RamTier::from_ram(model.min_ram_gb).badge();
                 let mname_del = model.name.clone();
                 let msize_del = model.size_mb;
                 let row_id = mid.get_value();
@@ -1369,6 +1335,12 @@ fn ModelRow(
                                         <h3 class="type-label">{model.name.clone()}</h3>
                                         <ProviderBadge engine=model.engine with_engine=true />
                                         {recommended.then(|| view! { <AccentBadge>"Recommended"</AccentBadge> })}
+                                        {match fit {
+                                            HardwareFit::Compatible => view! { <Badge>{ram_badge}</Badge> }.into_any(),
+                                            HardwareFit::TooHeavy(msg) => view! {
+                                                <Badge tone=Tone::Danger icon=IconKind::TriangleAlert>{msg}</Badge>
+                                            }.into_any(),
+                                        }}
                                     </div>
                                     <p class="mt-0.5 line-clamp-1 type-small text-ink-secondary">{model.description.clone()}</p>
                                     <div class="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 type-caption text-ink-muted">
@@ -1811,16 +1783,13 @@ mod tests {
                 false,
             ));
         }
-        let entries = build_stt_arena_entries(&many_tiny, ArenaGrouping::Models);
+        let entries = build_stt_benchmark_entries(&many_tiny, CompareGrouping::Models);
         assert_eq!(entries.len(), many_tiny.len());
         assert!(entries.iter().any(|e| e.pareto && e.id == "p3"));
         assert!(entries.iter().any(|e| e.pareto && e.id == "t1"));
         assert!(entries.iter().any(|e| !e.pareto && e.id == "wb"));
-        // 1 label for NVIDIA Parakeet + 1 label for Telegram TinyASR tier = 2 floating pills total
         assert_eq!(entries.iter().filter(|e| e.show_label).count(), 2);
-        let labs = build_stt_arena_entries(&many_tiny, ArenaGrouping::Labs);
+        let labs = build_stt_benchmark_entries(&many_tiny, CompareGrouping::Labs);
         assert_eq!(labs.len(), 3);
-        let tts = build_tts_arena_entries(ArenaGrouping::Models, 12);
-        assert_eq!(tts.len(), TTS_BENCHMARKS.len());
     }
 }

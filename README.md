@@ -23,12 +23,13 @@ No subscriptions, no cloud uploads, no telemetry, and full offline operation aft
 
 ## Key Capabilities
 
-- **63 Local Speech-to-Text Models** across three engines with brand & family filtering:
-  - **NVIDIA Parakeet** (`2` models — ultra-fast Neural Engine / ONNX acceleration, top Arena speed-accuracy sweet spot)
+- **63 Local Speech-to-Text Models** across three engines with brand, RAM-tier, and compatibility filtering:
+  - **NVIDIA Parakeet** (`2` models — ultra-fast Neural Engine / ONNX acceleration in the speed-accuracy sweet spot)
   - **OpenAI Whisper** (`23` models — Tiny through Large v3 Turbo, 99 languages)
-  - **Telegram TinyASR** (`38` ultra-lightweight INT4 multilingual models starting around ~30–40 MB)
-- **Built-in Offline Text-to-Speech Studio** (`macOS say`, Windows `System.Speech` SAPI, Linux `espeak-ng`) with voice switching, speed control, and `.wav` export.
-- **Arena AI–Style Comparison Graph** plotting speed vs. accuracy, Pareto frontier models, lab breakdowns, and download footprint across both Speech-to-Text and Text-to-Speech.
+  - **Telegram TinyASR** (`38` ultra-lightweight INT4 multilingual models starting around ~30–40 MB for Lite <=2 GB RAM machines)
+- **13 Offline Text-to-Speech Models** (Built-in OS Voice Engine + **Piper VITS** + **Kokoro 82M ONNX**) with direct in-app downloads, live progress, cancellation, voice switching, speed control, and `.wav` export.
+- **Automatic Hardware Detection & RAM-Tier Filtering:** Detects your chip, RAM, and GPU (`Lite <=2 GB`, `Standard 4–6 GB`, `Heavy 8+ GB`) to highlight recommended models and warn before downloading heavy models that exceed your hardware.
+- **Speech Model Benchmarks & Comparison Graphs:** Multi-series Line Graph trajectory curves, Confidence-Interval Leaderboard, Speed vs. Accuracy Pareto Scatter, and RAM/Footprint breakdown across both Speech-to-Text and Text-to-Speech.
 - **Single-Key & Global Hotkeys on Both Mac & Windows**:
   - **macOS:** `Fn`, `Command`, `Right Command`, `Left Command`, `Option`, `Control`, or custom combinations.
   - **Windows:** `Right Ctrl`, `Left Ctrl`, `Right Alt`, `Left Alt`, `Ctrl`, `Ctrl+Shift+Space`, or any custom shortcut via native Win32 hook.

@@ -1,20 +1,15 @@
 use leptos::prelude::*;
 
 use crate::format::{engine_label, provider_name};
-use crate::types::EngineKind;
+use crate::types::{EngineKind, TtsEngineKind};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub enum BrandKind {
     Nvidia,
     OpenAi,
     TinyAsr,
-    ElevenLabs,
-    Cartesia,
-    Google,
-    MiniMax,
     Kokoro,
     Piper,
-    HuggingFace,
     AppleSystem,
 }
 
@@ -24,6 +19,16 @@ impl From<EngineKind> for BrandKind {
             EngineKind::Parakeet => Self::Nvidia,
             EngineKind::Whisper => Self::OpenAi,
             EngineKind::TinyAsr => Self::TinyAsr,
+        }
+    }
+}
+
+impl From<TtsEngineKind> for BrandKind {
+    fn from(value: TtsEngineKind) -> Self {
+        match value {
+            TtsEngineKind::SystemLocal => Self::AppleSystem,
+            TtsEngineKind::Piper => Self::Piper,
+            TtsEngineKind::Kokoro => Self::Kokoro,
         }
     }
 }
@@ -48,30 +53,6 @@ pub fn brand_meta(brand: BrandKind) -> (&'static str, &'static str, &'static str
             "text-[#26A5E4]",
             "border-[#26A5E4]/30 bg-[#26A5E4]/12 text-[#26A5E4]",
         ),
-        BrandKind::ElevenLabs => (
-            "ElevenLabs",
-            r##"<rect x="6.5" y="4" width="3.5" height="16" rx="1.2" fill="currentColor"/><rect x="14" y="4" width="3.5" height="16" rx="1.2" fill="currentColor"/>"##,
-            "text-ink",
-            "border-line bg-surface-sunken text-ink",
-        ),
-        BrandKind::Cartesia => (
-            "Cartesia",
-            r##"<path d="M4 12c2.5-5 5.5-5 8 0s5.5 5 8 0" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="6" cy="12" r="2" fill="currentColor"/><circle cx="18" cy="12" r="2" fill="currentColor"/>"##,
-            "text-[#A855F7]",
-            "border-[#A855F7]/30 bg-[#A855F7]/12 text-[#A855F7]",
-        ),
-        BrandKind::Google => (
-            "Google",
-            r##"<path d="M21.35 11.1H12v3.7h5.35c-.45 2.4-2.55 3.9-5.35 3.9a6.4 6.4 0 1 1 4.25-11.2l2.6-2.6A10 10 0 1 0 12 22c5.52 0 9.65-3.85 9.65-9.35 0-.55-.08-1.08-.3-1.55Z" fill="currentColor"/>"##,
-            "text-[#4285F4]",
-            "border-[#4285F4]/30 bg-[#4285F4]/12 text-[#4285F4]",
-        ),
-        BrandKind::MiniMax => (
-            "MiniMax",
-            r##"<path d="M4 17V7l4.5 5L12 7l3.5 5L20 7v10" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/>"##,
-            "text-[#F97316]",
-            "border-[#F97316]/30 bg-[#F97316]/12 text-[#F97316]",
-        ),
         BrandKind::Kokoro => (
             "Kokoro",
             r##"<path d="M12 20.5s-7-4.35-7-9.7a4.3 4.3 0 0 1 7-3.35A4.3 4.3 0 0 1 19 10.8c0 5.35-7 9.7-7 9.7Z" fill="currentColor"/>"##,
@@ -79,16 +60,10 @@ pub fn brand_meta(brand: BrandKind) -> (&'static str, &'static str, &'static str
             "border-[#EC4899]/30 bg-[#EC4899]/12 text-[#EC4899]",
         ),
         BrandKind::Piper => (
-            "Rhasspy Piper",
+            "Piper VITS",
             r##"<path d="M5 17V7l7 5 7-5v10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="12" cy="17" r="2" fill="currentColor"/>"##,
             "text-[#22C55E]",
             "border-[#22C55E]/30 bg-[#22C55E]/12 text-[#22C55E]",
-        ),
-        BrandKind::HuggingFace => (
-            "Open Weights",
-            r##"<circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9.2" cy="10.2" r="1.2" fill="currentColor"/><circle cx="14.8" cy="10.2" r="1.2" fill="currentColor"/><path d="M8.5 14.5c1 1.5 2.2 2.2 3.5 2.2s2.5-.7 3.5-2.2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>"##,
-            "text-[#FACC15]",
-            "border-[#FACC15]/30 bg-[#FACC15]/12 text-[#FACC15]",
         ),
         BrandKind::AppleSystem => (
             "System Local",

@@ -24,7 +24,7 @@ pub fn App() -> impl IntoView {
         }
     });
 
-    // First launch without a model: jump to AI Models once
+    // First launch without a model: jump to Speech Models once
     Effect::new(move |_| {
         let Some(s) = store.settings.get() else {
             return;

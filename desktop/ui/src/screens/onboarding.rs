@@ -401,7 +401,7 @@ fn ModelStep() -> impl IntoView {
                         {if any_dl {
                             "You can continue once the download finishes, or set up later."
                         } else {
-                            "Download or import a local model, or set one up later from AI Models."
+                            "Download or import a local model, or set one up later from Speech Models."
                         }}
                     </p>
                 }.into_any()

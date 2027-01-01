@@ -22,7 +22,7 @@ use crate::{
     dictation::{DictationState, Event},
     history::{HistoryItem, StatsEntry},
     legacy::{self, ImportSummary, V1Data},
-    models::ModelStatus,
+    models::{ModelStatus, TtsModelStatus},
     platform::{self, Permission, PermissionKind},
     settings::Settings,
     tray,
@@ -147,6 +147,7 @@ pub async fn get_engine_status(state: State<'_, AppState>) -> CommandResult<Engi
 pub struct DeviceReport {
     device: DeviceInfo,
     recommendation: Recommendation,
+    tts_recommendation: Recommendation,
 }
 
 #[tauri::command]
@@ -155,8 +156,60 @@ pub async fn get_device_info(state: State<'_, AppState>) -> CommandResult<Device
     let language = state.settings().language;
     Ok(DeviceReport {
         recommendation: device::recommend(&device, &language),
+        tts_recommendation: device::recommend_tts(&device),
         device,
     })
+}
+
+#[tauri::command]
+pub async fn list_tts_models(state: State<'_, AppState>) -> CommandResult<Vec<TtsModelStatus>> {
+    Ok(state.models.tts_statuses())
+}
+
+#[tauri::command]
+pub async fn download_tts_model(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    id: String,
+) -> CommandResult<()> {
+    let _ = app.emit("tts-models-changed", ());
+    let result = state
+        .models
+        .download_tts(&id, |progress| {
+            let _ = app.emit("model-progress", progress);
+        })
+        .await;
+    let _ = app.emit("tts-models-changed", ());
+    result?;
+
+    let mut settings = state.settings();
+    settings.selected_tts_model = id;
+    state.replace_settings(settings)?;
+    let _ = app.emit("settings-changed", ());
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn cancel_tts_download(state: State<'_, AppState>, id: String) -> CommandResult<()> {
+    state.models.cancel(&id);
+    Ok(())
+}
+
+#[tauri::command]
+pub async fn delete_tts_model(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    id: String,
+) -> CommandResult<()> {
+    state.models.delete_tts(&id)?;
+    let mut settings = state.settings();
+    if settings.selected_tts_model == id {
+        settings.selected_tts_model = "tts-system-local".to_string();
+        state.replace_settings(settings)?;
+        let _ = app.emit("settings-changed", ());
+    }
+    let _ = app.emit("tts-models-changed", ());
+    Ok(())
 }
 
 #[tauri::command]

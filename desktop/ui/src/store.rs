@@ -11,6 +11,7 @@ pub struct AppStore {
     pub settings: RwSignal<Option<Settings>>,
     pub status: RwSignal<Option<Status>>,
     pub models: RwSignal<Vec<ModelStatus>>,
+    pub tts_models: RwSignal<Vec<TtsModelStatus>>,
     pub progress: RwSignal<HashMap<String, DownloadProgress>>,
     pub download_errors: RwSignal<HashMap<String, String>>,
     pub engine_status: RwSignal<EngineStatus>,
@@ -29,6 +30,7 @@ impl AppStore {
             settings: RwSignal::new(None),
             status: RwSignal::new(None),
             models: RwSignal::new(Vec::new()),
+            tts_models: RwSignal::new(Vec::new()),
             progress: RwSignal::new(HashMap::new()),
             download_errors: RwSignal::new(HashMap::new()),
             engine_status: RwSignal::new(EngineStatus::default()),
@@ -50,6 +52,7 @@ impl AppStore {
             });
         });
         listen_empty("models-changed", move || store.refresh_models());
+        listen_empty("tts-models-changed", move || store.refresh_tts_models());
         listen_empty("settings-changed", move || {
             store.refresh_settings();
             store.refresh_device();
@@ -77,6 +80,7 @@ impl AppStore {
                         self.settings.set(Some(s));
                         self.status.set(Some(st));
                         self.models.set(m);
+                        self.refresh_tts_models();
                         self.refresh_history();
                         self.refresh_engine();
                         self.refresh_device();
@@ -115,6 +119,14 @@ impl AppStore {
         spawn_local(async move {
             if let Ok(m) = api::list_models().await {
                 self.models.set(m);
+            }
+        });
+    }
+
+    pub fn refresh_tts_models(self) {
+        spawn_local(async move {
+            if let Ok(m) = api::list_tts_models().await {
+                self.tts_models.set(m);
             }
         });
     }
@@ -213,6 +225,26 @@ impl AppStore {
                 p.remove(&id_clone);
             });
             self.refresh_models();
+        });
+    }
+
+    pub fn download_tts_model(self, id: String) {
+        self.download_errors.update(|e| {
+            e.remove(&id);
+        });
+        let id_clone = id.clone();
+        spawn_local(async move {
+            if let Err(err) = api::download_tts_model(&id_clone).await
+                && !err.contains("cancelled")
+            {
+                self.download_errors.update(|e| {
+                    e.insert(id_clone.clone(), err);
+                });
+            }
+            self.progress.update(|p| {
+                p.remove(&id_clone);
+            });
+            self.refresh_tts_models();
         });
     }
 }

@@ -81,7 +81,7 @@ pub struct ModelInfo {
 }
 
 /// Neural Engine files up to this size download with the model. Larger ones
-/// (1.1 GB for Turbo) are an optional extra the user adds from AI Models.
+/// (1.1 GB for Turbo) are an optional extra the user adds from Speech Models.
 const AUTO_ACCELERATOR_MB: u32 = 200;
 
 impl ModelInfo {
@@ -810,6 +810,237 @@ pub const CATALOG: &[ModelInfo] = &[
     },
 ];
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub enum TtsEngineKind {
+    SystemLocal,
+    Piper,
+    Kokoro,
+}
+
+#[derive(Debug, Clone, Copy, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TtsModelInfo {
+    pub id: &'static str,
+    pub name: &'static str,
+    pub engine: TtsEngineKind,
+    #[serde(skip)]
+    pub repo: &'static str,
+    #[serde(skip)]
+    pub files: &'static [&'static str],
+    pub size_mb: u32,
+    pub language: &'static str,
+    pub description: &'static str,
+    pub speed: f64,
+    pub quality: f64,
+    pub min_ram_gb: u32,
+    pub requires_gpu: bool,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TtsModelStatus {
+    #[serde(flatten)]
+    pub info: TtsModelInfo,
+    pub downloaded: bool,
+    pub downloading: bool,
+}
+
+pub const TTS_CATALOG: &[TtsModelInfo] = &[
+    TtsModelInfo {
+        id: "tts-system-local",
+        name: "On-Device System Voices",
+        engine: TtsEngineKind::SystemLocal,
+        repo: "",
+        files: &[],
+        size_mb: 0,
+        language: "All OS Languages",
+        description: "Built-in macOS Neural / Siri voices, Windows SAPI5, or Linux eSpeak-NG. Instant offline synthesis.",
+        speed: 9.9,
+        quality: 7.4,
+        min_ram_gb: 1,
+        requires_gpu: false,
+    },
+    TtsModelInfo {
+        id: "piper-en-lessac-medium",
+        name: "Piper English US — Lessac",
+        engine: TtsEngineKind::Piper,
+        repo: "https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/en/en_US/lessac/medium",
+        files: &["en_US-lessac-medium.onnx", "en_US-lessac-medium.onnx.json"],
+        size_mb: 63,
+        language: "en-US",
+        description: "Clear neutral American English VITS voice weights (ONNX INT8).",
+        speed: 9.6,
+        quality: 8.1,
+        min_ram_gb: 2,
+        requires_gpu: false,
+    },
+    TtsModelInfo {
+        id: "piper-en-amy-medium",
+        name: "Piper English US — Amy",
+        engine: TtsEngineKind::Piper,
+        repo: "https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/en/en_US/amy/medium",
+        files: &["en_US-amy-medium.onnx", "en_US-amy-medium.onnx.json"],
+        size_mb: 63,
+        language: "en-US",
+        description: "Natural conversational US English female voice weights.",
+        speed: 9.6,
+        quality: 8.0,
+        min_ram_gb: 2,
+        requires_gpu: false,
+    },
+    TtsModelInfo {
+        id: "piper-en-ryan-high",
+        name: "Piper English US — Ryan High",
+        engine: TtsEngineKind::Piper,
+        repo: "https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/en/en_US/ryan/high",
+        files: &["en_US-ryan-high.onnx", "en_US-ryan-high.onnx.json"],
+        size_mb: 121,
+        language: "en-US",
+        description: "High-fidelity VITS studio voice weights with richer prosody.",
+        speed: 8.9,
+        quality: 8.5,
+        min_ram_gb: 4,
+        requires_gpu: false,
+    },
+    TtsModelInfo {
+        id: "piper-en-gb-alan-medium",
+        name: "Piper English UK — Alan",
+        engine: TtsEngineKind::Piper,
+        repo: "https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/en/en_GB/alan/medium",
+        files: &["en_GB-alan-medium.onnx", "en_GB-alan-medium.onnx.json"],
+        size_mb: 63,
+        language: "en-GB",
+        description: "Crisp British English narrator voice weights.",
+        speed: 9.5,
+        quality: 8.0,
+        min_ram_gb: 2,
+        requires_gpu: false,
+    },
+    TtsModelInfo {
+        id: "piper-hi-pratham-medium",
+        name: "Piper Hindi — Pratham",
+        engine: TtsEngineKind::Piper,
+        repo: "https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/hi/hi_IN/pratham/medium",
+        files: &[
+            "hi_IN-pratham-medium.onnx",
+            "hi_IN-pratham-medium.onnx.json",
+        ],
+        size_mb: 63,
+        language: "hi-IN",
+        description: "Fast offline Hindi speech synthesis weights.",
+        speed: 9.5,
+        quality: 7.8,
+        min_ram_gb: 2,
+        requires_gpu: false,
+    },
+    TtsModelInfo {
+        id: "piper-hi-priyamvada-medium",
+        name: "Piper Hindi — Priyamvada",
+        engine: TtsEngineKind::Piper,
+        repo: "https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/hi/hi_IN/priyamvada/medium",
+        files: &[
+            "hi_IN-priyamvada-medium.onnx",
+            "hi_IN-priyamvada-medium.onnx.json",
+        ],
+        size_mb: 63,
+        language: "hi-IN",
+        description: "Natural Hindi female ONNX synthesis weights.",
+        speed: 9.5,
+        quality: 7.9,
+        min_ram_gb: 2,
+        requires_gpu: false,
+    },
+    TtsModelInfo {
+        id: "piper-es-davefx-medium",
+        name: "Piper Spanish — DaveFX",
+        engine: TtsEngineKind::Piper,
+        repo: "https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/es/es_ES/davefx/medium",
+        files: &["es_ES-davefx-medium.onnx", "es_ES-davefx-medium.onnx.json"],
+        size_mb: 63,
+        language: "es-ES",
+        description: "Spanish VITS ONNX speech synthesis weights.",
+        speed: 9.5,
+        quality: 7.8,
+        min_ram_gb: 2,
+        requires_gpu: false,
+    },
+    TtsModelInfo {
+        id: "piper-fr-siwis-medium",
+        name: "Piper French — Siwis",
+        engine: TtsEngineKind::Piper,
+        repo: "https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/fr/fr_FR/siwis/medium",
+        files: &["fr_FR-siwis-medium.onnx", "fr_FR-siwis-medium.onnx.json"],
+        size_mb: 63,
+        language: "fr-FR",
+        description: "French VITS ONNX speech synthesis weights.",
+        speed: 9.5,
+        quality: 7.9,
+        min_ram_gb: 2,
+        requires_gpu: false,
+    },
+    TtsModelInfo {
+        id: "piper-de-thorsten-high",
+        name: "Piper German — Thorsten High",
+        engine: TtsEngineKind::Piper,
+        repo: "https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/de/de_DE/thorsten/high",
+        files: &["de_DE-thorsten-high.onnx", "de_DE-thorsten-high.onnx.json"],
+        size_mb: 114,
+        language: "de-DE",
+        description: "High-quality German studio VITS ONNX weights.",
+        speed: 8.9,
+        quality: 8.4,
+        min_ram_gb: 4,
+        requires_gpu: false,
+    },
+    TtsModelInfo {
+        id: "kokoro-82m-q8",
+        name: "Kokoro 82M v1.0 (INT8 ONNX)",
+        engine: TtsEngineKind::Kokoro,
+        repo: "https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/main",
+        files: &["onnx/model_quantized.onnx", "config.json"],
+        size_mb: 88,
+        language: "en-US",
+        description: "82M quantized ONNX neural voice weights. Balanced footprint for 4 GB+ RAM.",
+        speed: 9.1,
+        quality: 8.8,
+        min_ram_gb: 4,
+        requires_gpu: false,
+    },
+    TtsModelInfo {
+        id: "kokoro-82m-fp16",
+        name: "Kokoro 82M v1.0 (FP16 ONNX)",
+        engine: TtsEngineKind::Kokoro,
+        repo: "https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/main",
+        files: &["onnx/model_fp16.onnx", "config.json"],
+        size_mb: 164,
+        language: "en-US",
+        description: "Half-precision 82M neural synthesis weights. Needs 8 GB+ RAM and GPU.",
+        speed: 8.4,
+        quality: 9.1,
+        min_ram_gb: 8,
+        requires_gpu: true,
+    },
+    TtsModelInfo {
+        id: "kokoro-82m-fp32",
+        name: "Kokoro 82M v1.0 (FP32 ONNX)",
+        engine: TtsEngineKind::Kokoro,
+        repo: "https://huggingface.co/onnx-community/Kokoro-82M-v1.0-ONNX/resolve/main",
+        files: &["onnx/model.onnx", "config.json"],
+        size_mb: 326,
+        language: "en-US",
+        description: "Full unquantized 32-bit ONNX weights for 16 GB+ RAM & Metal/CUDA workstations.",
+        speed: 7.4,
+        quality: 9.3,
+        min_ram_gb: 16,
+        requires_gpu: true,
+    },
+];
+
+pub fn find_tts(id: &str) -> Option<&'static TtsModelInfo> {
+    TTS_CATALOG.iter().find(|m| m.id == id)
+}
+
 /// Whether this build includes Parakeet. Intel Macs don't (see build.rs).
 pub const PARAKEET: bool = cfg!(parakeet);
 
@@ -1014,6 +1245,76 @@ impl ModelStore {
             .collect()
     }
 
+    pub fn tts_dir(&self, id: &str) -> PathBuf {
+        self.dir.join("tts").join(id)
+    }
+
+    fn tts_assets(&self, model: &TtsModelInfo) -> Vec<Asset> {
+        let base_dir = self.tts_dir(model.id);
+        model
+            .files
+            .iter()
+            .map(|rel| {
+                let name = Path::new(rel).file_name().unwrap_or_default();
+                Asset {
+                    url: format!("{}/{rel}", model.repo),
+                    dest: base_dir.join(name),
+                    zipped: false,
+                    gzipped: false,
+                }
+            })
+            .collect()
+    }
+
+    pub fn is_tts_ready(&self, model: &TtsModelInfo) -> bool {
+        if model.engine == TtsEngineKind::SystemLocal {
+            return true;
+        }
+        let dir = self.tts_dir(model.id);
+        model.files.iter().all(|rel| {
+            let name = Path::new(rel).file_name().unwrap_or_default();
+            dir.join(name).is_file()
+        })
+    }
+
+    pub fn tts_statuses(&self) -> Vec<TtsModelStatus> {
+        let active = self.active();
+        TTS_CATALOG
+            .iter()
+            .map(|m| TtsModelStatus {
+                info: *m,
+                downloaded: self.is_tts_ready(m),
+                downloading: active.contains_key(m.id),
+            })
+            .collect()
+    }
+
+    pub fn delete_tts(&self, id: &str) -> Result<(), String> {
+        let model = find_tts(id).ok_or("Unknown TTS model")?;
+        if model.engine == TtsEngineKind::SystemLocal {
+            return Err("Built-in system voices cannot be deleted".into());
+        }
+        let dir = self.tts_dir(model.id);
+        match std::fs::remove_dir_all(&dir) {
+            Ok(()) => Ok(()),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
+            Err(e) => Err(e.to_string()),
+        }
+    }
+
+    pub async fn download_tts(
+        &self,
+        id: &str,
+        on_progress: impl Fn(DownloadProgress),
+    ) -> Result<(), String> {
+        let model = find_tts(id).ok_or("Unknown TTS model")?;
+        if model.engine == TtsEngineKind::SystemLocal {
+            return Ok(());
+        }
+        let assets = self.tts_assets(model);
+        self.download_missing_assets(id, assets, on_progress).await
+    }
+
     /// Asks a running download to stop. It ends with a "Download cancelled" error.
     pub fn cancel(&self, id: &str) {
         if let Some(flag) = self.active().get(id) {
@@ -1102,6 +1403,17 @@ impl ModelStore {
         on_progress: impl Fn(DownloadProgress),
     ) -> Result<(), String> {
         let model = find(id).ok_or("Unknown model")?;
+        let with_accelerator = accelerator.unwrap_or_else(|| auto_accelerator(model));
+        let assets = self.assets(model, with_accelerator);
+        self.download_missing_assets(id, assets, on_progress).await
+    }
+
+    async fn download_missing_assets(
+        &self,
+        id: &str,
+        assets: Vec<Asset>,
+        on_progress: impl Fn(DownloadProgress),
+    ) -> Result<(), String> {
         let cancelled = Arc::new(AtomicBool::new(false));
         {
             let mut active = self.active();
@@ -1113,20 +1425,7 @@ impl ModelStore {
         // Clears the entry however this ends, including if the future is dropped.
         let _active = ActiveDownload { store: self, id };
 
-        let with_accelerator = accelerator.unwrap_or_else(|| auto_accelerator(model));
-        self.fetch_missing(model, with_accelerator, &cancelled, &on_progress)
-            .await
-    }
-
-    async fn fetch_missing(
-        &self,
-        model: &ModelInfo,
-        with_accelerator: bool,
-        cancelled: &AtomicBool,
-        on_progress: &impl Fn(DownloadProgress),
-    ) -> Result<(), String> {
-        let missing: Vec<Asset> = self
-            .assets(model, with_accelerator)
+        let missing: Vec<Asset> = assets
             .into_iter()
             .filter(|asset| !asset.dest.exists())
             .collect();
@@ -1156,15 +1455,15 @@ impl ModelStore {
         let mut done = 0;
         let report = |downloaded: u64| {
             on_progress(DownloadProgress {
-                id: model.id.into(),
+                id: id.into(),
                 downloaded,
                 total,
             })
         };
         let download = Download {
             client: &client,
-            model_id: model.id,
-            cancelled,
+            model_id: id,
+            cancelled: &cancelled,
         };
         for (asset, size) in missing.iter().zip(sizes) {
             download
@@ -1720,5 +2019,27 @@ mod tests {
             .import_local("parakeet-tdt-v3", &complete_dir)
             .unwrap();
         assert!(temp.store.is_downloaded("parakeet-tdt-v3"));
+    }
+
+    #[test]
+    fn tts_catalog_ids_are_unique_and_system_engine_is_always_ready() {
+        let mut seen = std::collections::HashSet::new();
+        for m in TTS_CATALOG {
+            assert!(seen.insert(m.id), "duplicate tts model id: {}", m.id);
+        }
+        let temp = TempStore::new();
+        let sys = find_tts("tts-system-local").unwrap();
+        let piper = find_tts("piper-en-lessac-medium").unwrap();
+        assert!(temp.store.is_tts_ready(sys));
+        assert!(!temp.store.is_tts_ready(piper));
+        let assets = temp.store.tts_assets(piper);
+        assert_eq!(assets.len(), 2);
+        for a in assets {
+            std::fs::create_dir_all(a.dest.parent().unwrap()).unwrap();
+            std::fs::write(&a.dest, b"onnx-data").unwrap();
+        }
+        assert!(temp.store.is_tts_ready(piper));
+        temp.store.delete_tts("piper-en-lessac-medium").unwrap();
+        assert!(!temp.store.is_tts_ready(piper));
     }
 }

@@ -1,4 +1,67 @@
-use crate::types::EngineKind;
+use crate::types::{DeviceInfo, EngineKind};
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum RamTier {
+    Lite,
+    Standard,
+    Heavy,
+}
+
+impl RamTier {
+    pub fn from_ram(min_ram_gb: u32) -> Self {
+        if min_ram_gb <= 2 {
+            Self::Lite
+        } else if min_ram_gb <= 6 {
+            Self::Standard
+        } else {
+            Self::Heavy
+        }
+    }
+
+    pub fn badge(self) -> &'static str {
+        match self {
+            Self::Lite => "Lite · ≤2 GB RAM",
+            Self::Standard => "Standard · 4–6 GB RAM",
+            Self::Heavy => "Heavy · 8+ GB RAM",
+        }
+    }
+}
+
+#[derive(Clone, PartialEq, Eq)]
+pub enum HardwareFit {
+    Compatible,
+    TooHeavy(String),
+}
+
+pub fn assess_hardware_fit(
+    device: Option<&DeviceInfo>,
+    min_ram_gb: u32,
+    size_mb: u32,
+    requires_gpu: bool,
+) -> HardwareFit {
+    let Some(dev) = device else {
+        return HardwareFit::Compatible;
+    };
+    if min_ram_gb > dev.ram_gb {
+        return HardwareFit::TooHeavy(format!(
+            "Not for your device — needs {min_ram_gb} GB RAM (detected {} GB)",
+            dev.ram_gb
+        ));
+    }
+    if requires_gpu && !dev.gpu {
+        return HardwareFit::TooHeavy(
+            "Not recommended for your device — requires GPU acceleration (CPU mode detected)"
+                .into(),
+        );
+    }
+    if !dev.gpu && size_mb >= 1500 {
+        return HardwareFit::TooHeavy(format!(
+            "Not recommended — {} model runs slowly without a GPU",
+            format_model_size(size_mb)
+        ));
+    }
+    HardwareFit::Compatible
+}
 
 pub const TYPING_WORDS_PER_MINUTE: usize = 40;
 

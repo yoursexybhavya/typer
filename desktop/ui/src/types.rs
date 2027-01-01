@@ -31,7 +31,7 @@ impl Route {
             Self::History => "History",
             Self::Dictionary => "Dictionary",
             Self::Statistics => "Statistics",
-            Self::Models => "AI Models",
+            Self::Models => "Speech Models",
             Self::Tts => "Text to Speech",
             Self::Settings => "Settings",
         }
@@ -96,6 +96,8 @@ pub struct Settings {
     pub hotkey: String,
     pub recording_mode: RecordingMode,
     pub selected_model: String,
+    #[serde(default)]
+    pub selected_tts_model: String,
     pub language: String,
     pub recent_languages: Vec<String>,
     pub input_device: String,
@@ -199,11 +201,37 @@ pub struct Recommendation {
     pub reason: String,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum TtsEngineKind {
+    SystemLocal,
+    Piper,
+    Kokoro,
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct TtsModelStatus {
+    pub id: String,
+    pub name: String,
+    pub engine: TtsEngineKind,
+    pub size_mb: u32,
+    pub language: String,
+    pub description: String,
+    pub speed: f64,
+    pub quality: f64,
+    pub min_ram_gb: u32,
+    pub requires_gpu: bool,
+    pub downloaded: bool,
+    pub downloading: bool,
+}
+
 #[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DeviceReport {
     pub device: DeviceInfo,
     pub recommendation: Recommendation,
+    pub tts_recommendation: Recommendation,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]

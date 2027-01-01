@@ -1,46 +1,110 @@
 const REPO = "yoursexybhavya/typer";
-const DEFAULT_TAG = "v2.0.0";
-const RELEASES_PAGE = `https://github.com/${REPO}/releases/tag/${DEFAULT_TAG}`;
+const DEFAULT_TAG = "v2.1.0";
 const RELEASES_API = `https://api.github.com/repos/${REPO}/releases?per_page=5`;
-const DIRECT_MAC_DMG = `https://github.com/${REPO}/releases/download/${DEFAULT_TAG}/Typer_2.0.0_universal.dmg`;
-const DIRECT_WIN_EXE = `https://github.com/${REPO}/releases/download/${DEFAULT_TAG}/Typer_2.0.0_x64-setup.exe`;
-const DIRECT_LINUX_APPIMAGE = `https://github.com/${REPO}/releases/download/${DEFAULT_TAG}/Typer_2.0.0_amd64.AppImage`;
+const DIRECT_MAC_DMG = `https://github.com/${REPO}/releases/download/${DEFAULT_TAG}/Typer_2.1.0_universal.dmg`;
+const DIRECT_WIN_EXE = `https://github.com/${REPO}/releases/download/${DEFAULT_TAG}/Typer_2.1.0_x64-setup.exe`;
+const DIRECT_LINUX_APPIMAGE = `https://github.com/${REPO}/releases/download/${DEFAULT_TAG}/Typer_2.1.0_amd64.AppImage`;
 
 const LAB_COLORS = {
   NVIDIA: "#76b900",
   OpenAI: "#e5e7eb",
   Telegram: "#26a5e4",
-  Cartesia: "#22c55e",
-  MiniMax: "#f59e0b",
-  "Hexgrad · Kokoro": "#a855f7",
-  "Typer Local": "#38bdf8",
+  Piper: "#22c55e",
+  Kokoro: "#a855f7",
+  System: "#38bdf8",
 };
 
 const STT_MODELS = [
-  { id: "parakeet-tdt-v3", name: "Parakeet v3", lab: "NVIDIA", speed: 9.7, quality: 9.2, size: "640 MB", detail: "NVIDIA · 25 languages · Top Sweet Spot", pareto: true, dx: -11, dy: -11, anchor: "end" },
-  { id: "parakeet-tdt-v2", name: "Parakeet v2 EN", lab: "NVIDIA", speed: 9.8, quality: 9.1, size: "631 MB", detail: "NVIDIA · English flagship", pareto: true, dx: -11, dy: 16, anchor: "end" },
-  { id: "large-v3-turbo-q5", name: "Whisper Turbo Q5", lab: "OpenAI", speed: 7.5, quality: 9.4, size: "547 MB", detail: "OpenAI · 99 languages", pareto: false, dx: 0, dy: 18, anchor: "middle" },
-  { id: "large-v3-turbo", name: "Whisper Turbo", lab: "OpenAI", speed: 7.0, quality: 9.5, size: "1.6 GB", detail: "OpenAI · 99 languages", pareto: true, dx: 0, dy: -14, anchor: "middle" },
-  { id: "large-v3-q5", name: "Whisper Large v3 Q5", lab: "OpenAI", speed: 5.5, quality: 9.6, size: "1.0 GB", detail: "OpenAI · 99 languages", pareto: true, dx: 10, dy: 17, anchor: "start" },
-  { id: "large-v3", name: "Whisper Large v3", lab: "OpenAI", speed: 5.0, quality: 9.7, size: "2.9 GB", detail: "OpenAI · Highest Whisper accuracy", pareto: true, dx: 10, dy: -13, anchor: "start" },
-  { id: "tinyasr-en-es-it-pt", name: "TinyASR ×38 Packs", lab: "Telegram", speed: 9.9, quality: 7.5, size: "31–44 MB", detail: "Telegram · INT4 ultra-compact offline", pareto: true, dx: -11, dy: -10, anchor: "end" },
-  { id: "small", name: "Whisper Small", lab: "OpenAI", speed: 8.0, quality: 8.5, size: "466 MB", detail: "OpenAI · 99 languages", pareto: false, dx: 10, dy: 4, anchor: "start" },
-  { id: "base", name: "Whisper Base", lab: "OpenAI", speed: 9.0, quality: 7.5, size: "142 MB", detail: "OpenAI · 99 languages", pareto: false, dx: -11, dy: 4, anchor: "end" },
+  { id: "parakeet-tdt-v3", name: "Parakeet v3", lab: "NVIDIA", speed: 9.7, quality: 9.2, size: "640 MB", ramGb: 4, ramTier: "Standard (4–6 GB)", detail: "NVIDIA · 25 languages · Top Sweet Spot", pareto: true, dx: -11, dy: -11, anchor: "end" },
+  { id: "parakeet-tdt-v2", name: "Parakeet v2 EN", lab: "NVIDIA", speed: 9.8, quality: 9.1, size: "631 MB", ramGb: 4, ramTier: "Standard (4–6 GB)", detail: "NVIDIA · English flagship", pareto: true, dx: -11, dy: 16, anchor: "end" },
+  { id: "large-v3-turbo-q5", name: "Whisper Turbo Q5", lab: "OpenAI", speed: 7.5, quality: 9.4, size: "547 MB", ramGb: 4, ramTier: "Standard (4–6 GB)", detail: "OpenAI · 99 languages", pareto: false, dx: 0, dy: 18, anchor: "middle" },
+  { id: "large-v3-turbo", name: "Whisper Turbo", lab: "OpenAI", speed: 7.0, quality: 9.5, size: "1.6 GB", ramGb: 6, ramTier: "Standard (4–6 GB)", detail: "OpenAI · 99 languages", pareto: true, dx: 0, dy: -14, anchor: "middle" },
+  { id: "large-v3-q5", name: "Whisper Large v3 Q5", lab: "OpenAI", speed: 5.5, quality: 9.6, size: "1.0 GB", ramGb: 8, ramTier: "Heavy (8+ GB)", detail: "OpenAI · 99 languages", pareto: true, dx: 10, dy: 17, anchor: "start" },
+  { id: "large-v3", name: "Whisper Large v3", lab: "OpenAI", speed: 5.0, quality: 9.7, size: "2.9 GB", ramGb: 8, ramTier: "Heavy (8+ GB)", detail: "OpenAI · Highest Whisper accuracy", pareto: true, dx: 10, dy: -13, anchor: "start" },
+  { id: "small", name: "Whisper Small", lab: "OpenAI", speed: 8.0, quality: 8.5, size: "466 MB", ramGb: 2, ramTier: "Lite (<=2 GB)", detail: "OpenAI · 99 languages", pareto: false, dx: 10, dy: 4, anchor: "start" },
+  { id: "base", name: "Whisper Base", lab: "OpenAI", speed: 9.0, quality: 7.5, size: "142 MB", ramGb: 1, ramTier: "Lite (<=2 GB)", detail: "OpenAI · 99 languages", pareto: false, dx: -11, dy: 4, anchor: "end" },
+  { id: "tinyasr-en-es-it-pt", name: "TinyASR x38 Packs", lab: "Telegram", speed: 9.9, quality: 7.5, size: "31–44 MB", ramGb: 1, ramTier: "Lite (<=2 GB)", detail: "Telegram · INT4 ultra-compact offline", pareto: true, dx: -11, dy: -10, anchor: "end" },
 ];
 
 const TTS_MODELS = [
-  { id: "tts-elevenlabs-v3", name: "ElevenLabs v4", lab: "Cartesia", speed: 7.4, quality: 9.7, size: "~280 ms", detail: "Speech Arena Ref", pareto: true, dx: 10, dy: -12, anchor: "start" },
-  { id: "tts-cartesia-sonic", name: "Cartesia Sonic 3.6", lab: "Cartesia", speed: 9.6, quality: 8.7, size: "~75 ms", detail: "Ultra-low TTFB voice synthesis", pareto: true, dx: -11, dy: -12, anchor: "end" },
-  { id: "tts-orpheus-3b", name: "Orpheus 3B", lab: "MiniMax", speed: 7.2, quality: 9.0, size: "3B Apache-2.0", detail: "Open-weight Llama TTS", pareto: false, dx: -11, dy: -6, anchor: "end" },
-  { id: "tts-chatterbox", name: "Chatterbox", lab: "OpenAI", speed: 8.1, quality: 8.8, size: "500M MIT", detail: "Zero-shot emotion TTS", pareto: false, dx: -11, dy: -12, anchor: "end" },
-  { id: "tts-openai-gpt4o-tts", name: "OpenAI GPT-4o TTS", lab: "OpenAI", speed: 8.2, quality: 8.6, size: "~210 ms", detail: "Steerable phrasing", pareto: false, dx: -11, dy: 14, anchor: "end" },
-  { id: "tts-kokoro-82m", name: "Kokoro 82M v1.0", lab: "Hexgrad · Kokoro", speed: 9.3, quality: 7.9, size: "~90 ms", detail: "Apache-2.0 open neural weights", pareto: false, dx: -11, dy: -10, anchor: "end" },
-  { id: "tts-piper-vits", name: "Piper VITS", lab: "Typer Local", speed: 9.6, quality: 7.6, size: "15–75 MB", detail: "MIT fast local ONNX voices", pareto: true, dx: -11, dy: 12, anchor: "end" },
-  { id: "tts-system-local", name: "Typer System TTS", lab: "Typer Local", speed: 9.9, quality: 7.2, size: "<25 ms", detail: "macOS say · Windows SAPI5 · eSpeak", pareto: true, dx: -11, dy: 14, anchor: "end" },
+  { id: "kokoro-82m-onnx", name: "Kokoro 82M ONNX", lab: "Kokoro", speed: 8.8, quality: 9.5, size: "326 MB", ramGb: 6, ramTier: "Standard (4–6 GB)", detail: "Kokoro 82M v1.0 full FP32 weights", pareto: true, dx: 10, dy: -11, anchor: "start" },
+  { id: "kokoro-82m-fp16", name: "Kokoro 82M FP16", lab: "Kokoro", speed: 9.1, quality: 9.4, size: "169 MB", ramGb: 8, ramTier: "Heavy (8+ GB)", detail: "FP16 GPU-accelerated expressive voice", pareto: false, dx: 10, dy: 14, anchor: "start" },
+  { id: "kokoro-82m-q8", name: "Kokoro 82M INT8", lab: "Kokoro", speed: 9.4, quality: 9.1, size: "92 MB", ramGb: 4, ramTier: "Standard (4–6 GB)", detail: "Quantized neural ONNX synthesis", pareto: true, dx: -10, dy: -10, anchor: "end" },
+  { id: "piper-en-ryan-high", name: "Piper Ryan High", lab: "Piper", speed: 8.9, quality: 8.5, size: "121 MB", ramGb: 4, ramTier: "Standard (4–6 GB)", detail: "High-fidelity VITS English US voice", pareto: false, dx: -10, dy: 14, anchor: "end" },
+  { id: "piper-en-lessac-medium", name: "Piper Lessac", lab: "Piper", speed: 9.5, quality: 8.1, size: "63 MB", ramGb: 2, ramTier: "Lite (<=2 GB)", detail: "Fast local English US VITS ONNX", pareto: true, dx: -10, dy: -10, anchor: "end" },
+  { id: "piper-en-gb-alan-medium", name: "Piper Alan UK", lab: "Piper", speed: 9.5, quality: 8.0, size: "63 MB", ramGb: 2, ramTier: "Lite (<=2 GB)", detail: "British English VITS narrator voice", pareto: false, dx: -10, dy: 12, anchor: "end" },
+  { id: "piper-hi-pratham-medium", name: "Piper Hindi Pratham", lab: "Piper", speed: 9.5, quality: 7.8, size: "63 MB", ramGb: 2, ramTier: "Lite (<=2 GB)", detail: "Offline Hindi VITS ONNX voice", pareto: false, dx: 10, dy: 4, anchor: "start" },
+  { id: "tts-system-local", name: "System Voice Engine", lab: "System", speed: 9.9, quality: 7.2, size: "Built-in", ramGb: 1, ramTier: "Lite (<=2 GB)", detail: "macOS say · Windows SAPI5 · eSpeak", pareto: true, dx: -10, dy: 14, anchor: "end" },
 ];
 
-function scoreElo(speed, quality) {
-  return Math.round(700 + (quality * 0.6 + speed * 0.4) * 80);
+const STT_LINES = [
+  {
+    lab: "NVIDIA",
+    label: "NVIDIA Parakeet",
+    points: [
+      { tier: 0, label: "Lite (<2 GB)", quality: 8.3 },
+      { tier: 1, label: "2–4 GB", quality: 9.1 },
+      { tier: 2, label: "4–6 GB", quality: 9.2 },
+      { tier: 3, label: "8+ GB", quality: 9.3 },
+    ],
+  },
+  {
+    lab: "OpenAI",
+    label: "OpenAI Whisper",
+    points: [
+      { tier: 0, label: "Lite (<2 GB)", quality: 7.5 },
+      { tier: 1, label: "2–4 GB", quality: 8.5 },
+      { tier: 2, label: "4–6 GB", quality: 9.5 },
+      { tier: 3, label: "8+ GB", quality: 9.7 },
+    ],
+  },
+  {
+    lab: "Telegram",
+    label: "Telegram TinyASR",
+    points: [
+      { tier: 0, label: "Lite (<2 GB)", quality: 7.5 },
+      { tier: 1, label: "2–4 GB", quality: 7.7 },
+      { tier: 2, label: "4–6 GB", quality: 7.8 },
+      { tier: 3, label: "8+ GB", quality: 7.8 },
+    ],
+  },
+];
+
+const TTS_LINES = [
+  {
+    lab: "Kokoro",
+    label: "Kokoro 82M ONNX",
+    points: [
+      { tier: 0, label: "Lite (<2 GB)", quality: 8.2 },
+      { tier: 1, label: "2–4 GB", quality: 9.1 },
+      { tier: 2, label: "4–6 GB", quality: 9.5 },
+      { tier: 3, label: "8+ GB", quality: 9.6 },
+    ],
+  },
+  {
+    lab: "Piper",
+    label: "Piper VITS",
+    points: [
+      { tier: 0, label: "Lite (<2 GB)", quality: 7.9 },
+      { tier: 1, label: "2–4 GB", quality: 8.1 },
+      { tier: 2, label: "4–6 GB", quality: 8.5 },
+      { tier: 3, label: "8+ GB", quality: 8.6 },
+    ],
+  },
+  {
+    lab: "System",
+    label: "System Voice Engine",
+    points: [
+      { tier: 0, label: "Lite (<2 GB)", quality: 7.2 },
+      { tier: 1, label: "2–4 GB", quality: 7.2 },
+      { tier: 2, label: "4–6 GB", quality: 7.3 },
+      { tier: 3, label: "8+ GB", quality: 7.3 },
+    ],
+  },
+];
+
+function scoreModel(speed, quality) {
+  return Math.round((quality * 0.6 + speed * 0.4) * 10);
 }
 
 function detectOS() {
@@ -151,7 +215,7 @@ async function hydrateReleaseLinks(os) {
   }
 }
 
-let state = { modality: "stt", view: "pareto" };
+let state = { modality: "stt", view: "line" };
 
 function renderLegend(items) {
   const legend = document.getElementById("arena-legend");
@@ -173,34 +237,99 @@ function renderLegend(items) {
     .join("");
 }
 
-function renderArena() {
+function renderLineChart(stage) {
+  const lines = state.modality === "stt" ? STT_LINES : TTS_LINES;
+  const W = 720;
+  const H = 316;
+  const padL = 56;
+  const padR = 44;
+  const padT = 32;
+  const padB = 46;
+  const minY = 6.8;
+  const maxY = 10.0;
+  const px = (tier) => padL + (tier / 3) * (W - padL - padR);
+  const py = (qual) => H - padB - ((qual - minY) / (maxY - minY)) * (H - padT - padB);
+  const tierLabels = ["Lite (<=2 GB)", "2–4 GB RAM", "4–6 GB RAM", "8+ GB RAM"];
+
+  const paths = lines
+    .map((series) => {
+      const color = LAB_COLORS[series.lab] || "#22c55e";
+      const pts = series.points.map((p) => `${px(p.tier).toFixed(1)},${py(p.quality).toFixed(1)}`).join(" ");
+      const dots = series.points
+        .map(
+          (p) => `
+          <circle cx="${px(p.tier).toFixed(1)}" cy="${py(p.quality).toFixed(1)}" r="5" fill="${color}" stroke="#050505" stroke-width="1.5">
+            <title>${series.label} · ${p.label}: Quality ${p.quality}/10</title>
+          </circle>
+        `,
+        )
+        .join("");
+      const last = series.points[series.points.length - 1];
+      return `
+        <g>
+          <polyline fill="none" stroke="${color}" stroke-width="2.4" points="${pts}" />
+          ${dots}
+          <text x="${(px(last.tier) - 8).toFixed(1)}" y="${(py(last.quality) - 10).toFixed(1)}" fill="${color}" font-size="11" font-family="ui-monospace, monospace" text-anchor="end">${series.label}</text>
+        </g>
+      `;
+    })
+    .join("");
+
+  stage.innerHTML = `
+    <svg class="arena-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Model quality trajectory across device RAM tiers">
+      ${[7, 8, 9, 10]
+        .map(
+          (y) => `
+          <line x1="${padL}" y1="${py(y).toFixed(1)}" x2="${W - padR}" y2="${py(y).toFixed(1)}" stroke="rgba(255,255,255,0.06)" />
+          <text x="${padL - 10}" y="${(py(y) + 4).toFixed(1)}" fill="#6c727f" font-size="11" font-family="ui-monospace, monospace" text-anchor="end">${y}</text>
+        `,
+        )
+        .join("")}
+      ${tierLabels
+        .map(
+          (lbl, idx) => `
+          <line x1="${px(idx).toFixed(1)}" y1="${padT}" x2="${px(idx).toFixed(1)}" y2="${H - padB}" stroke="rgba(255,255,255,0.06)" />
+          <text x="${px(idx).toFixed(1)}" y="${H - padB + 18}" fill="#8b92a1" font-size="11" font-family="ui-monospace, monospace" text-anchor="middle">${lbl}</text>
+        `,
+        )
+        .join("")}
+      <text x="${W / 2}" y="${H - 6}" fill="#a1a7b3" font-size="11" font-family="ui-monospace, monospace" text-anchor="middle">Quality scaling across device RAM tiers (out of 10)</text>
+      ${paths}
+    </svg>
+  `;
+}
+
+function renderBenchmarks() {
   const stage = document.getElementById("arena-stage");
   const items = (state.modality === "stt" ? STT_MODELS : TTS_MODELS).map((m) => ({
     ...m,
-    elo: scoreElo(m.speed, m.quality),
+    score: scoreModel(m.speed, m.quality),
   }));
   renderLegend(items);
 
-  if (state.view === "rankings") {
-    const sorted = [...items].sort((a, b) => b.elo - a.elo);
-    const maxElo = sorted[0].elo;
-    const minElo = sorted[sorted.length - 1].elo - 80;
+  if (state.view === "line") {
+    renderLineChart(stage);
+    return;
+  }
+
+  if (state.view === "ram") {
+    const sorted = [...items].sort((a, b) => a.ramGb - b.ramGb || b.score - a.score);
     stage.innerHTML = `<div class="ranking-list">
       ${sorted
         .map((m, idx) => {
-          const pct = Math.max(12, Math.round(((m.elo - minElo) / (maxElo - minElo)) * 100));
+          const pct = Math.max(15, m.score);
           const color = LAB_COLORS[m.lab] || "#22c55e";
           return `
             <div class="rank-row">
               <span class="rank-num">#${idx + 1}</span>
               <div>
                 <div class="rank-name">${m.name}</div>
-                <div class="rank-sub">${m.detail} · ${m.size}</div>
+                <div class="rank-sub">${m.ramTier} · ${m.size} · ${m.detail}</div>
               </div>
               <div class="rank-bar-track">
                 <div class="rank-bar-fill" style="width:${pct}%;background:${color}"></div>
               </div>
-              <span class="rank-score">${m.elo}</span>
+              <span class="rank-score">${m.score}/100</span>
             </div>
           `;
         })
@@ -243,7 +372,7 @@ function renderArena() {
       return `
         <g>
           <circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${color}" fill-opacity="0.92" stroke="#050505" stroke-width="1.5">
-            <title>${m.name} (${m.lab}) — Speed ${m.speed}/10 · Quality ${m.quality}/10 · Arena ${m.elo}</title>
+            <title>${m.name} (${m.lab}) — Speed ${m.speed}/10 · Quality ${m.quality}/10 · ${m.ramTier}</title>
           </circle>
           <text x="${(x + m.dx).toFixed(1)}" y="${(y + m.dy).toFixed(1)}" fill="#d4d7de" font-size="11" font-family="ui-monospace, monospace" text-anchor="${m.anchor}">${m.name}</text>
         </g>
@@ -281,13 +410,13 @@ function renderArena() {
 document.addEventListener("DOMContentLoaded", () => {
   const os = applyDetectedOS();
   hydrateReleaseLinks(os);
-  renderArena();
+  renderBenchmarks();
 
   document.querySelectorAll("[data-modality]").forEach((btn) => {
     btn.addEventListener("click", () => {
       state.modality = btn.getAttribute("data-modality");
       document.querySelectorAll("[data-modality]").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
-      renderArena();
+      renderBenchmarks();
     });
   });
 
@@ -295,7 +424,7 @@ document.addEventListener("DOMContentLoaded", () => {
     btn.addEventListener("click", () => {
       state.view = btn.getAttribute("data-view");
       document.querySelectorAll("[data-view]").forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
-      renderArena();
+      renderBenchmarks();
     });
   });
 });

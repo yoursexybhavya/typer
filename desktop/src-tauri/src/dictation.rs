@@ -333,7 +333,7 @@ impl Session {
         if settings.selected_model.is_empty() {
             let _ = self.app.emit(
                 "dictation-notice",
-                "No model selected — choose one in AI Models.",
+                "No model selected — choose one in Speech Models.",
             );
             return self.flash("No model selected", ERROR_MESSAGE);
         }

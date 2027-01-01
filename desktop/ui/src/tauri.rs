@@ -324,6 +324,18 @@ pub mod api {
     pub async fn list_models() -> Result<Vec<ModelStatus>, String> {
         invoke("list_models", &Empty {}).await
     }
+    pub async fn list_tts_models() -> Result<Vec<TtsModelStatus>, String> {
+        invoke("list_tts_models", &Empty {}).await
+    }
+    pub async fn download_tts_model(id: &str) -> Result<(), String> {
+        invoke_unit("download_tts_model", &IdArg { id }).await
+    }
+    pub async fn cancel_tts_download(id: &str) -> Result<(), String> {
+        invoke_unit("cancel_tts_download", &IdArg { id }).await
+    }
+    pub async fn delete_tts_model(id: &str) -> Result<(), String> {
+        invoke_unit("delete_tts_model", &IdArg { id }).await
+    }
     pub async fn get_engine_status() -> Result<EngineStatus, String> {
         invoke("get_engine_status", &Empty {}).await
     }

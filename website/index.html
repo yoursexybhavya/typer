@@ -20,14 +20,14 @@
         </a>
         <nav class="nav" aria-label="Primary navigation">
           <a href="#download">Download</a>
-          <a href="#arena">Model Arena</a>
+          <a href="#benchmarks">Benchmarks</a>
           <a href="#platforms">Mac &amp; Windows</a>
           <a href="#reliability">Architecture</a>
           <a href="https://github.com/yoursexybhavya/typer" target="_blank" rel="noopener">GitHub</a>
         </nav>
         <div class="pill-version" id="version-badge">
           <span class="dot-live" aria-hidden="true"></span>
-          <span>v2.0.0 · 100% Rust</span>
+          <span>v2.1.0 · 100% Rust</span>
         </div>
       </div>
     </header>
@@ -95,8 +95,8 @@
                 <span>Parakeet · Whisper · TinyASR</span>
               </div>
               <div class="spec-row">
-                <span>Offline TTS Studio</span>
-                <span>macOS say · Windows SAPI · eSpeak</span>
+                <span>Offline TTS (13 models)</span>
+                <span>Piper VITS · Kokoro 82M · OS Voices</span>
               </div>
               <div class="spec-row">
                 <span>MacBook Shortcuts</span>
@@ -115,14 +115,14 @@
         </div>
       </section>
 
-      <section class="section" id="arena">
+      <section class="section" id="benchmarks">
         <div class="wrap">
           <div class="section-head">
             <div>
-              <h2>Speech Model Arena</h2>
+              <h2>Speech Model Benchmarks</h2>
               <p>
-                Real speed vs. accuracy scores across all three bundled STT engines and Text-to-Speech
-                synthesis modes inside Typer.
+                Speed, accuracy, and RAM-tier fit across every downloadable Speech-to-Text and
+                Text-to-Speech model inside Typer.
               </p>
             </div>
             <div class="controls">
@@ -131,8 +131,9 @@
                 <button type="button" data-modality="tts" aria-pressed="false">Text-to-Speech</button>
               </div>
               <div class="seg" role="group" aria-label="View mode">
-                <button type="button" data-view="pareto" aria-pressed="true">Pareto Frontier</button>
-                <button type="button" data-view="rankings" aria-pressed="false">Rankings</button>
+                <button type="button" data-view="line" aria-pressed="true">Line Chart</button>
+                <button type="button" data-view="scatter" aria-pressed="false">Scatter</button>
+                <button type="button" data-view="ram" aria-pressed="false">RAM Tiers</button>
               </div>
             </div>
           </div>
@@ -210,7 +211,7 @@
               </p>
               <ol>
                 <li>Install the <span class="kbd">.deb</span> or <span class="kbd">.rpm</span> package, or run <span class="kbd">.AppImage</span>.</li>
-                <li>Pick a Parakeet, Whisper, or TinyASR model inside AI Models.</li>
+                <li>Pick a Parakeet, Whisper, or TinyASR model inside Speech Models.</li>
               </ol>
               <a
                 id="card-linux-link"
